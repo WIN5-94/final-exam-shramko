@@ -51,9 +51,9 @@
       <!-- Decorative art: iridescent glow + three book covers (no images needed) -->
       <div class="hero-art" aria-hidden="true">
         <div class="orb"></div>
-        <div class="hero-book hero-book-1 cover cover-3"><span data-name="Dune">Dune</span><small data-name="Frank Herbert">Frank Herbert</small></div>
-        <div class="hero-book hero-book-2 cover cover-1"><span data-name="Solaris">Solaris</span><small data-name="Stanisław Lem">Stanisław Lem</small></div>
-        <div class="hero-book hero-book-3 cover cover-5"><span data-name="Foundation">Foundation</span><small data-name="Isaac Asimov">Isaac Asimov</small></div>
+        <div class="hero-book hero-book-1 cover cover-3"><img class="cover-img" src="https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg" alt=""><span data-name="Dune">Dune</span><small data-name="Frank Herbert">Frank Herbert</small></div>
+        <div class="hero-book hero-book-2 cover cover-1"><img class="cover-img" src="https://covers.openlibrary.org/b/isbn/9780156027601-M.jpg" alt=""><span data-name="Solaris">Solaris</span><small data-name="Stanisław Lem">Stanisław Lem</small></div>
+        <div class="hero-book hero-book-3 cover cover-5"><img class="cover-img" src="https://covers.openlibrary.org/b/isbn/9780553293357-M.jpg" alt=""><span data-name="Foundation">Foundation</span><small data-name="Isaac Asimov">Isaac Asimov</small></div>
         <span class="sparkle sparkle-1">✦</span>
         <span class="sparkle sparkle-2">✧</span>
         <span class="sparkle sparkle-3">✦</span>
@@ -204,6 +204,9 @@
                     <input type="number" id="book-copies" name="total_copies" min="1" max="50" step="1" value="1" required>
                   </div>
                 </div>
+                <label for="book-isbn" data-i18n="fieldIsbn">ISBN (optional, for the cover)</label>
+                <input type="text" id="book-isbn" name="isbn" inputmode="numeric" maxlength="20" placeholder="978…">
+
                 <ul class="form-errors" aria-live="polite"></ul>
                 <button type="submit" class="btn btn-dark" data-i18n="addBookBtn">Add book</button>
               </form>
