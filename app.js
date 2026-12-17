@@ -249,13 +249,13 @@ function renderBooks() {
   else el.booksEmpty.textContent = t("noBooksFilter");
 
   el.bookList.innerHTML = books
-    .map((book) => {
+    .map((book, i) => {
       const free = L.countFreeCopies(book, state.loans);
       const badge = free === 0
         ? `<span class="badge badge-none">${t("noFree")}</span>`
         : `<span class="badge">${t("freeOf", { free, total: book.total_copies })}</span>`;
       return `
-        <li class="book-card">
+        <li class="book-card" style="--i: ${i}">
           <div class="book-cover ${coverClass(book)}" aria-hidden="true">
             ${badge}
             <span class="book-cover-title">${escapeHtml(tName(book.title))}</span>
@@ -276,11 +276,11 @@ function renderBooks() {
 function renderMembers() {
   el.membersEmpty.hidden = state.members.length > 0;
   el.memberList.innerHTML = state.members
-    .map((member) => {
+    .map((member, i) => {
       const active = L.countActiveLoans(state.loans, member.id);
       const countClass = active >= L.MAX_ACTIVE_LOANS ? "count count-full" : "count";
       return `
-        <li>
+        <li style="--i: ${i}">
           <span>
             <span class="member-name">${escapeHtml(tName(member.name))}</span>
             <span class="member-email">${escapeHtml(member.email)}</span>
@@ -297,14 +297,14 @@ function renderLoans() {
   el.loansEmpty.hidden = active.length > 0;
 
   el.loanList.innerHTML = active
-    .map((loan) => {
+    .map((loan, i) => {
       const book = findById(state.books, loan.book_id);
       const member = findById(state.members, loan.member_id);
       const overdue = L.isOverdue(loan, today);
       const date = `<span class="nowrap">${formatDate(loan.due_date)}</span>`;
       const dueText = t(overdue ? "overdue" : "due", { date });
       return `
-        <li class="loan ${overdue ? "overdue" : ""}">
+        <li class="loan ${overdue ? "overdue" : ""}" style="--i: ${i}">
           <span class="loan-spine ${book ? coverClass(book) : "cover cover-1"}" aria-hidden="true"></span>
           <span class="loan-main">
             <span class="loan-title">${escapeHtml(book ? tName(book.title) : t("unknownBook"))}</span>
