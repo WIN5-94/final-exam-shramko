@@ -32,6 +32,13 @@
         <button type="button" class="lang-btn" data-lang="ky" aria-pressed="false" data-i18n="langKy">KY</button>
       </div>
 
+      <!-- Logged out: "Log in" button. Logged in: avatar + name, links to the profile -->
+      <button type="button" id="login-btn" class="btn btn-outline btn-small" data-i18n="login">Log in</button>
+      <a href="#profile" id="profile-chip" class="profile-chip" hidden>
+        <span id="chip-avatar" class="avatar avatar-sm" aria-hidden="true"></span>
+        <span id="chip-name" class="chip-name"></span>
+      </a>
+
       <a href="#borrow" class="btn btn-dark nav-cta" data-i18n="borrowTitle">Borrow a book</a>
     </div>
   </header>
@@ -85,6 +92,38 @@
 
     <!-- Main content (shown after loading) -->
     <div id="app-content" hidden>
+
+      <!-- ===== My profile (only when logged in) ===== -->
+      <section class="section profile" id="profile" aria-labelledby="profile-name" hidden>
+        <div class="container">
+          <div class="profile-card">
+            <div id="profile-avatar" class="avatar avatar-lg" aria-hidden="true"></div>
+            <div class="profile-info">
+              <p class="eyebrow eyebrow-line" data-i18n="profileEyebrow">My profile</p>
+              <h2 id="profile-name" class="section-title"></h2>
+              <p class="profile-meta"><span data-i18n="profileRole">Library member</span> · <span id="profile-email"></span></p>
+              <p id="profile-fav" class="profile-fav"></p>
+            </div>
+            <div class="profile-stats">
+              <p><strong id="profile-read">0</strong><span data-i18n="statRead">Books read</span></p>
+              <p><strong id="profile-reading">0</strong><span data-i18n="statReading">Reading now</span></p>
+              <p class="profile-overdue"><strong id="profile-overdue">0</strong><span data-i18n="statOverdue">Overdue</span></p>
+            </div>
+            <button type="button" id="logout-btn" class="btn btn-outline btn-small" data-i18n="logout">Log out</button>
+          </div>
+
+          <h3 class="shelf-title" data-i18n="readingTitle">Reading now</h3>
+          <ul id="profile-reading-list" class="shelf"></ul>
+          <p id="profile-reading-empty" class="empty" hidden>
+            <span data-i18n="readingEmpty">You are not reading anything right now.</span>
+            <a href="#books" data-i18n="pickBook">Pick a book</a>
+          </p>
+
+          <h3 class="shelf-title" data-i18n="historyTitle">Books I have read</h3>
+          <ul id="profile-history-list" class="shelf"></ul>
+          <p id="profile-history-empty" class="empty" data-i18n="historyEmpty" hidden>No finished books yet.</p>
+        </div>
+      </section>
 
       <!-- ===== Stats strip (numbers are filled in by app.js) ===== -->
       <section class="stats" aria-label="Library in numbers" data-i18n-aria="statsAria">
@@ -234,6 +273,44 @@
       </section>
     </div>
   </main>
+
+  <!-- ===== Log in / Sign up window ===== -->
+  <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
+    <button type="button" id="auth-close" class="dialog-close" aria-label="Close" data-i18n-aria="close">×</button>
+
+    <div class="auth-tabs" role="group" aria-label="Log in or sign up" data-i18n-aria="authTabs">
+      <button type="button" class="tab-btn" data-auth-tab="login" aria-pressed="true" data-i18n="login">Log in</button>
+      <button type="button" class="tab-btn" data-auth-tab="register" aria-pressed="false" data-i18n="register">Sign up</button>
+    </div>
+
+    <h2 id="auth-title" class="display display-dialog" data-i18n="authTitleLogin">Welcome back</h2>
+
+    <form id="login-form" novalidate>
+      <label for="login-email" data-i18n="fieldEmail">Email</label>
+      <input type="email" id="login-email" name="email" required autocomplete="email">
+
+      <label for="login-password" data-i18n="fieldPassword">Password</label>
+      <input type="password" id="login-password" name="password" required autocomplete="current-password">
+
+      <ul class="form-errors" aria-live="polite"></ul>
+      <button type="submit" class="btn btn-dark btn-wide" data-i18n="loginBtn">Log in</button>
+    </form>
+
+    <form id="register-form" novalidate hidden>
+      <label for="register-name" data-i18n="fieldName">Name</label>
+      <input type="text" id="register-name" name="name" required autocomplete="name">
+
+      <label for="register-email" data-i18n="fieldEmail">Email</label>
+      <input type="email" id="register-email" name="email" required autocomplete="email">
+
+      <label for="register-password" data-i18n="fieldPassword">Password</label>
+      <input type="password" id="register-password" name="password" required minlength="6" autocomplete="new-password" aria-describedby="password-hint">
+      <p id="password-hint" class="hint-small" data-i18n="passwordHint">At least 6 characters</p>
+
+      <ul class="form-errors" aria-live="polite"></ul>
+      <button type="submit" class="btn btn-dark btn-wide" data-i18n="registerBtn">Create account</button>
+    </form>
+  </dialog>
 
   <!-- ===== Footer ===== -->
   <footer class="site-footer">
