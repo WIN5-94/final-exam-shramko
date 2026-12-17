@@ -2,5 +2,8 @@
   "name": "final-exam-shramko",
   "main": "worker.js",
   "compatibility_date": "2025-09-01",
-  "assets": { "directory": ".", "binding": "ASSETS" }
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "library", "database_id": "36a7f516-d24a-4cb2-877e-b37eae0f3e0b" }
+  ]
 }
