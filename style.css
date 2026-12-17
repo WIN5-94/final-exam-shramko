@@ -1,0 +1,253 @@
+/* =============================================================
+   style.css — "Pastel School" theme
+   Soft lavender & pink, readable contrast, mobile-first.
+   ============================================================= */
+
+:root {
+  --bg: #faf5ff;          /* very light lavender page */
+  --card: #ffffff;
+  --lavender: #e9d5ff;    /* borders, soft fills */
+  --lavender-soft: #f3e8ff;
+  --pink: #fbcfe8;
+  --pink-soft: #fdf2f8;
+  --purple: #6d28d9;      /* buttons, links (contrast 7:1 on white) */
+  --purple-dark: #4c1d95;
+  --text: #2d2440;
+  --muted: #5f5375;       /* still 7:1 on white */
+  --success-bg: #dcfce7;
+  --success-text: #14532d;
+  --danger: #b91c1c;      /* overdue red */
+  --danger-bg: #fee2e2;
+  --radius: 16px;
+  --shadow: 0 4px 14px rgba(109, 40, 217, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+main.container { flex: 1; padding-top: 1.25rem; padding-bottom: 2rem; }
+
+/* ---------- Header & footer ---------- */
+
+.site-header {
+  background: linear-gradient(135deg, var(--lavender) 0%, var(--pink) 100%);
+  padding: 1.5rem 0 1.25rem;
+  border-bottom: 3px solid #fff;
+}
+.site-header h1 { margin: 0; color: var(--purple-dark); font-size: 1.75rem; }
+.tagline { margin: 0.25rem 0 0; color: var(--text); }
+
+.mode-badge {
+  display: inline-block;
+  margin: 0.5rem 0 0;
+  padding: 0.15rem 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--purple-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.site-footer {
+  background: var(--lavender-soft);
+  border-top: 2px solid var(--lavender);
+  text-align: center;
+  padding: 1rem 0;
+  font-size: 0.95rem;
+}
+a { color: var(--purple); }
+a:hover { color: var(--purple-dark); }
+
+/* ---------- Layout: 1 column on mobile, grid on desktop ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .layout { grid-template-columns: 1fr 2fr; grid-auto-flow: dense; align-items: start; }
+  .site-header h1 { font-size: 2.25rem; }
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--lavender);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  min-width: 0; /* lets long text wrap inside grid */
+}
+.card h2 { margin: 0 0 0.25rem; color: var(--purple-dark); font-size: 1.3rem; }
+.card h3 { margin: 1.25rem 0 0.25rem; color: var(--purple-dark); font-size: 1.1rem; }
+
+.hint { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+
+/* ---------- Forms ---------- */
+
+label {
+  display: block;
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+input, select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--pink-soft);
+  border: 2px solid var(--lavender);
+  border-radius: 10px;
+}
+input:focus, select:focus {
+  outline: 3px solid var(--pink);
+  border-color: var(--purple);
+}
+input[aria-invalid="true"] { border-color: var(--danger); }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+.btn {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.6rem 1.25rem;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: var(--purple);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.btn:hover { background: var(--purple-dark); }
+.btn:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+
+.btn-small {
+  margin-top: 0;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.form-errors {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+.form-errors li::before { content: "⚠ "; }
+
+/* ---------- Lists ---------- */
+
+.item-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+
+.item-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 0.5rem;
+  background: var(--lavender-soft);
+  border: 2px solid transparent;
+  border-radius: 12px;
+}
+.item-main { min-width: 0; overflow-wrap: anywhere; }
+.item-title { font-weight: 700; display: block; }
+.item-sub { color: var(--muted); font-size: 0.9rem; }
+
+.pill {
+  flex-shrink: 0;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #fff;
+  color: var(--purple-dark);
+  border: 1px solid var(--lavender);
+}
+.pill-none { background: var(--danger-bg); color: var(--danger); border-color: #fca5a5; }
+.pill-full { background: var(--pink); color: var(--purple-dark); }
+
+/* Overdue loans: clearly red */
+.item-list li.overdue {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+.item-list li.overdue .item-sub { color: var(--danger); font-weight: 600; }
+.legend-overdue { color: var(--danger); font-weight: 700; }
+
+/* ---------- UI states ---------- */
+
+.state-box {
+  text-align: center;
+  padding: 2rem 1rem;
+  background: var(--card);
+  border: 2px dashed var(--lavender);
+  border-radius: var(--radius);
+}
+.state-error { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+.empty {
+  text-align: center;
+  padding: 1rem;
+  color: var(--muted);
+  background: var(--pink-soft);
+  border: 2px dashed var(--pink);
+  border-radius: 12px;
+}
+
+.message {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.message.success { background: var(--success-bg); color: var(--success-text); border: 2px solid #86efac; }
+.message.error { background: var(--danger-bg); color: var(--danger); border: 2px solid #fca5a5; }
+
+.spinner {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  border: 4px solid var(--lavender);
+  border-top-color: var(--purple);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+/* Desktop: wide cards span the bigger column */
+@media (min-width: 768px) {
+  .card-wide { grid-column: 2; }
+}
+
+[hidden] { display: none !important; }
