@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Tracker — Self-tests</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #faf5ff; color: #2d2440; margin: 0; padding: 1.5rem; }
+    main { max-width: 720px; margin: 0 auto; }
+    h1 { color: #5b3a9e; }
+    .summary { padding: 0.75rem 1rem; border-radius: 12px; font-weight: 700; }
+    .summary.all-pass { background: #dcfce7; color: #14532d; }
+    .summary.has-fail { background: #fee2e2; color: #7f1d1d; }
+    ol { padding-left: 1.25rem; }
+    li { background: #fff; border: 2px solid #e9d5ff; border-radius: 12px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+    li.pass { border-color: #86efac; }
+    li.fail { border-color: #fca5a5; }
+    .badge { display: inline-block; min-width: 3.5rem; text-align: center; border-radius: 999px; padding: 0.1rem 0.5rem; margin-right: 0.5rem; font-weight: 700; }
+    .pass .badge { background: #dcfce7; color: #14532d; }
+    .fail .badge { background: #fee2e2; color: #7f1d1d; }
+    .detail { display: block; margin-top: 0.35rem; font-size: 0.9rem; color: #6b5b85; }
+    a { color: #5b3a9e; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Library Tracker — Self-tests</h1>
+    <p>These tests check the pure rules in <code>logic.js</code>. <a href="index.html">Back to the app</a></p>
+    <p id="summary" class="summary" role="status">Running tests…</p>
+    <ol id="results"></ol>
+  </main>
+
+  <script src="logic.js"></script>
+  <script>
+    // ---- Tiny test helpers ----
+    const tests = [];
+    function test(name, fn) { tests.push({ name, fn }); }
+    function assertEqual(actual, expected, label) {
+      if (actual !== expected) {
+        throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+    }
+
+    // ---- Shared sample data ----
+    const L = LibraryLogic;
+    const alice = { id: 1, name: "Alice" };
+    const dune = { id: 10, title: "Dune", total_copies: 3 };
+    const neuromancer = { id: 11, title: "Neuromancer", total_copies: 1 };
+
+    // ---- The 5 tests ----
+
+    test("Max 2 loans: a member with 1 active loan (and 1 returned) CAN borrow", () => {
+      const loans = [
+        { book_id: 10, member_id: 1, returned_at: null },
+        { book_id: 11, member_id: 1, returned_at: "2026-12-01" }, // returned → does not count
+      ];
+      assertEqual(L.MAX_ACTIVE_LOANS, 2, "limit");
+      assertEqual(L.countActiveLoans(loans, 1), 1, "active loans");
+      assertEqual(L.canBorrow(alice, dune, loans).ok, true, "canBorrow");
+    });
+
+    test("Blocked when the member already has 2 active loans", () => {
+      const loans = [
+        { book_id: 10, member_id: 1, returned_at: null },
+        { book_id: 11, member_id: 1, returned_at: null },
+      ];
+      const result = L.canBorrow(alice, dune, loans);
+      assertEqual(result.ok, false, "canBorrow");
+      assertEqual(result.reason.includes("2 active loans"), true, "reason mentions the limit");
+    });
+
+    test("Blocked when the book has 0 free copies", () => {
+      const loans = [{ book_id: 11, member_id: 99, returned_at: null }]; // someone else has the only copy
+      assertEqual(L.countFreeCopies(neuromancer, loans), 0, "free copies");
+      const result = L.canBorrow(alice, neuromancer, loans);
+      assertEqual(result.ok, false, "canBorrow");
+      assertEqual(result.reason.includes("No free copies"), true, "reason mentions free copies");
+    });
+
+    test("Due date is loan date + 14 days (also across month and year)", () => {
+      assertEqual(L.calculateDueDate("2026-03-01"), "2026-03-15", "same month");
+      assertEqual(L.calculateDueDate("2026-01-25"), "2026-02-08", "next month");
+      assertEqual(L.calculateDueDate("2026-12-20"), "2027-01-03", "next year");
+    });
+
+    test("Overdue detection: only active loans past their due date", () => {
+      const today = "2026-12-17";
+      assertEqual(L.isOverdue({ due_date: "2026-12-16", returned_at: null }, today), true, "1 day late");
+      assertEqual(L.isOverdue({ due_date: "2026-12-17", returned_at: null }, today), false, "due today");
+      assertEqual(L.isOverdue({ due_date: "2026-12-30", returned_at: null }, today), false, "not yet due");
+      assertEqual(L.isOverdue({ due_date: "2026-12-01", returned_at: "2026-12-10" }, today), false, "returned");
+    });
+
+    // ---- Runner: run each test, show PASS / FAIL ----
+    const list = document.getElementById("results");
+    let passed = 0;
+
+    for (const t of tests) {
+      const li = document.createElement("li");
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      const detail = document.createElement("span");
+      detail.className = "detail";
+      try {
+        t.fn();
+        passed++;
+        li.className = "pass";
+        badge.textContent = "PASS";
+      } catch (err) {
+        li.className = "fail";
+        badge.textContent = "FAIL";
+        detail.textContent = err.message;
+      }
+      li.append(badge, document.createTextNode(t.name), detail);
+      list.appendChild(li);
+    }
+
+    const summary = document.getElementById("summary");
+    summary.textContent = `${passed} / ${tests.length} tests passed`;
+    summary.className = "summary " + (passed === tests.length ? "all-pass" : "has-fail");
+  </script>
+</body>
+</html>
