@@ -51,6 +51,7 @@ const TRANSLATIONS = {
     fieldAuthor: "Author",
     fieldYear: "Year",
     fieldCopies: "Copies",
+    fieldIsbn: "ISBN (optional, for the cover)",
     addBookBtn: "Add book",
 
     membersTitle: "Members",
@@ -118,6 +119,7 @@ const TRANSLATIONS = {
     authorShort: "Author must have at least 2 characters.",
     yearInvalid: "Year must be a whole number between 1800 and {max}.",
     copiesInvalid: "Copies must be a whole number from 1 to 50.",
+    isbnInvalid: "ISBN must have 10 or 13 digits.",
     nameShort: "Name must have at least 2 characters.",
     emailInvalid: "Please enter a valid email.",
     emailExists: "A member with this email already exists.",
@@ -168,6 +170,7 @@ const TRANSLATIONS = {
     fieldAuthor: "Автор",
     fieldYear: "Год",
     fieldCopies: "Экземпляры",
+    fieldIsbn: "Номер книги ИСБН (необязательно, для обложки)",
     addBookBtn: "Добавить книгу",
 
     membersTitle: "Читатели",
@@ -231,6 +234,7 @@ const TRANSLATIONS = {
     authorShort: "Имя автора — минимум 2 символа.",
     yearInvalid: "Год — целое число от 1800 до {max}.",
     copiesInvalid: "Количество экземпляров — целое число от 1 до 50.",
+    isbnInvalid: "Номер ИСБН должен состоять из 10 или 13 цифр.",
     nameShort: "Имя — минимум 2 символа.",
     emailInvalid: "Введите корректный адрес эл. почты.",
     emailExists: "Читатель с таким адресом эл. почты уже есть.",
@@ -281,6 +285,7 @@ const TRANSLATIONS = {
     fieldAuthor: "Автору",
     fieldYear: "Жылы",
     fieldCopies: "Нускалар",
+    fieldIsbn: "Китептин ИСБН номери (милдеттүү эмес, мукаба үчүн)",
     addBookBtn: "Китеп кошуу",
 
     membersTitle: "Окурмандар",
@@ -344,6 +349,7 @@ const TRANSLATIONS = {
     authorShort: "Автордун аты кеминде 2 белгиден турушу керек.",
     yearInvalid: "Жылы 1800дөн {max}ге чейинки бүтүн сан болушу керек.",
     copiesInvalid: "Нускалардын саны 1ден 50гө чейинки бүтүн сан болушу керек.",
+    isbnInvalid: "ИСБН номери 10 же 13 цифрадан турушу керек.",
     nameShort: "Аты-жөнү кеминде 2 белгиден турушу керек.",
     emailInvalid: "Туура электрондук почта дарегин жазыңыз.",
     emailExists: "Мындай электрондук почта менен окурман мурунтан бар.",
