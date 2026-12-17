@@ -53,30 +53,33 @@ alter table public.members enable row level security;
 alter table public.loans   enable row level security;
 
 -- The web app uses only the public "anon" key.
--- anon may read, add and update rows — but NOT delete.
+-- Visitors (anon) and logged-in readers (authenticated) may read, add and
+-- update rows — but NOT delete.
+-- Registration uses Supabase Auth (Authentication → Providers → Email).
+-- An account is linked to a member by the same email address.
 
 drop policy if exists "anon select books" on public.books;
 drop policy if exists "anon insert books" on public.books;
 drop policy if exists "anon update books" on public.books;
-create policy "anon select books" on public.books for select to anon using (true);
-create policy "anon insert books" on public.books for insert to anon with check (true);
-create policy "anon update books" on public.books for update to anon using (true) with check (true);
+create policy "anon select books" on public.books for select to anon, authenticated using (true);
+create policy "anon insert books" on public.books for insert to anon, authenticated with check (true);
+create policy "anon update books" on public.books for update to anon, authenticated using (true) with check (true);
 
 drop policy if exists "anon select members" on public.members;
 drop policy if exists "anon insert members" on public.members;
 drop policy if exists "anon update members" on public.members;
-create policy "anon select members" on public.members for select to anon using (true);
-create policy "anon insert members" on public.members for insert to anon with check (true);
-create policy "anon update members" on public.members for update to anon using (true) with check (true);
+create policy "anon select members" on public.members for select to anon, authenticated using (true);
+create policy "anon insert members" on public.members for insert to anon, authenticated with check (true);
+create policy "anon update members" on public.members for update to anon, authenticated using (true) with check (true);
 
 drop policy if exists "anon select loans" on public.loans;
 drop policy if exists "anon insert loans" on public.loans;
 drop policy if exists "anon update loans" on public.loans;
-create policy "anon select loans" on public.loans for select to anon using (true);
-create policy "anon insert loans" on public.loans for insert to anon with check (true);
-create policy "anon update loans" on public.loans for update to anon using (true) with check (true);
+create policy "anon select loans" on public.loans for select to anon, authenticated using (true);
+create policy "anon insert loans" on public.loans for insert to anon, authenticated with check (true);
+create policy "anon update loans" on public.loans for update to anon, authenticated using (true) with check (true);
 
-grant select, insert, update on public.books, public.members, public.loans to anon;
+grant select, insert, update on public.books, public.members, public.loans to anon, authenticated;
 
 -- ---------- 3. Seed data (science fiction) ----------
 -- Only inserted when the tables are empty, so the script is safe to re-run.
@@ -118,14 +121,19 @@ select * from (values
 where not exists (select 1 from public.members);
 
 -- A few loans: Alice has 2 active (at the limit), Ben has 1 overdue,
--- Neuromancer (1 copy) is fully borrowed, Chloe has one returned loan.
+-- Neuromancer (1 copy) is fully borrowed. Returned loans are the reading
+-- history shown in a member's profile.
 insert into public.loans (book_id, member_id, loan_date, due_date, returned_at)
 select b.id, m.id, v.loan_date, v.loan_date + 14, v.returned_at
 from (values
   ('Dune',        'alice.novak@school.example',  current_date - 3,  null::date),
   ('Neuromancer', 'alice.novak@school.example',  current_date - 5,  null::date),
   ('Foundation',  'ben.carter@school.example',   current_date - 20, null::date),
-  ('Solaris',     'chloe.martin@school.example', current_date - 30, current_date - 18)
+  ('Solaris',     'chloe.martin@school.example', current_date - 30, current_date - 18),
+  ('Solaris',        'alice.novak@school.example', current_date - 40, current_date - 30),
+  ('Fahrenheit 451', 'alice.novak@school.example', current_date - 60, current_date - 50),
+  ('The Martian',    'alice.novak@school.example', current_date - 90, current_date - 78),
+  ('Dune',           'ben.carter@school.example',  current_date - 45, current_date - 33)
 ) as v(book_title, member_email, loan_date, returned_at)
 join public.books   b on b.title = v.book_title
 join public.members m on m.email = v.member_email
