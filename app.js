@@ -1,0 +1,440 @@
+// =============================================================
+// app.js — UI wiring for the Library Tracker.
+// Rules live in logic.js (LibraryLogic). This file only:
+//   1) talks to the database (Supabase, or demo data),
+//   2) renders the page and its states (loading / empty / error / success),
+//   3) handles forms and buttons.
+// =============================================================
+
+// ---------- 1. Config: paste your Supabase project values here ----------
+// Supabase → Project Settings → API. Use ONLY the public "anon" key,
+// never the service_role key or a database password.
+const CONFIG = {
+  SUPABASE_URL: "PASTE_YOUR_SUPABASE_URL_HERE",
+  SUPABASE_ANON_KEY: "PASTE_YOUR_SUPABASE_ANON_KEY_HERE",
+};
+
+const L = LibraryLogic;
+
+// While the keys are placeholders, the app runs on local demo data.
+const DEMO_MODE =
+  CONFIG.SUPABASE_URL.startsWith("PASTE_") || CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE_");
+
+// ---------- 2. Data layer: same 5 functions for Supabase and demo ----------
+
+function createSupabaseApi() {
+  const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+  // Throws a readable error if Supabase returned one.
+  function check({ data, error }) {
+    if (error) {
+      if (error.code === "23505") throw new Error("This email is already registered.");
+      throw new Error(error.message);
+    }
+    return data;
+  }
+
+  return {
+    async loadAll() {
+      const [books, members, loans] = await Promise.all([
+        db.from("books").select("*").order("title"),
+        db.from("members").select("*").order("name"),
+        db.from("loans").select("*").order("due_date"),
+      ]);
+      return { books: check(books), members: check(members), loans: check(loans) };
+    },
+    async addBook(book) {
+      check(await db.from("books").insert(book));
+    },
+    async addMember(member) {
+      check(await db.from("members").insert(member));
+    },
+    async addLoan(loan) {
+      check(await db.from("loans").insert(loan));
+    },
+    async returnLoan(id, date) {
+      check(await db.from("loans").update({ returned_at: date }).eq("id", id));
+    },
+  };
+}
+
+function createDemoApi() {
+  const today = L.todayISO();
+  const daysAgo = (n) => L.todayISO(new Date(Date.now() - n * 86400000));
+  let nextId = 100;
+  const data = {
+    books: [
+      { id: 1, title: "Dune", author: "Frank Herbert", year: 1965, total_copies: 3 },
+      { id: 2, title: "Foundation", author: "Isaac Asimov", year: 1951, total_copies: 2 },
+      { id: 3, title: "Neuromancer", author: "William Gibson", year: 1984, total_copies: 1 },
+      { id: 4, title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", year: 1969, total_copies: 2 },
+      { id: 5, title: "Fahrenheit 451", author: "Ray Bradbury", year: 1953, total_copies: 2 },
+      { id: 6, title: "The Martian", author: "Andy Weir", year: 2011, total_copies: 3 },
+      { id: 7, title: "Hyperion", author: "Dan Simmons", year: 1989, total_copies: 1 },
+      { id: 8, title: "The Three-Body Problem", author: "Liu Cixin", year: 2008, total_copies: 2 },
+      { id: 9, title: "Solaris", author: "Stanisław Lem", year: 1961, total_copies: 1 },
+      { id: 10, title: "Project Hail Mary", author: "Andy Weir", year: 2021, total_copies: 2 },
+    ],
+    members: [
+      { id: 1, name: "Alice Novak", email: "alice.novak@school.example" },
+      { id: 2, name: "Ben Carter", email: "ben.carter@school.example" },
+      { id: 3, name: "Chloe Martin", email: "chloe.martin@school.example" },
+      { id: 4, name: "Daniel Kim", email: "daniel.kim@school.example" },
+      { id: 5, name: "Emma Petrenko", email: "emma.petrenko@school.example" },
+    ],
+    loans: [
+      { id: 1, book_id: 1, member_id: 1, loan_date: daysAgo(3), returned_at: null },
+      { id: 2, book_id: 3, member_id: 1, loan_date: daysAgo(5), returned_at: null },
+      { id: 3, book_id: 2, member_id: 2, loan_date: daysAgo(20), returned_at: null }, // overdue
+      { id: 4, book_id: 9, member_id: 3, loan_date: daysAgo(30), returned_at: daysAgo(18) },
+    ].map((loan) => ({ ...loan, due_date: L.calculateDueDate(loan.loan_date) })),
+  };
+
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 400)); // feel like a network
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const byText = (key) => (a, b) => a[key].localeCompare(b[key]);
+
+  return {
+    async loadAll() {
+      await wait();
+      return {
+        books: copy(data.books).sort(byText("title")),
+        members: copy(data.members).sort(byText("name")),
+        loans: copy(data.loans).sort(byText("due_date")),
+      };
+    },
+    async addBook(book) {
+      await wait();
+      data.books.push({ id: nextId++, ...book });
+    },
+    async addMember(member) {
+      await wait();
+      data.members.push({ id: nextId++, ...member });
+    },
+    async addLoan(loan) {
+      await wait();
+      data.loans.push({ id: nextId++, returned_at: null, ...loan });
+    },
+    async returnLoan(id, date) {
+      await wait();
+      data.loans.find((l) => l.id === id).returned_at = date || today;
+    },
+  };
+}
+
+// ---------- 3. State & element references ----------
+
+const state = { books: [], members: [], loans: [], search: "" };
+let api = null;
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  modeBadge: $("mode-badge"),
+  message: $("message"),
+  loading: $("loading-state"),
+  error: $("error-state"),
+  errorText: $("error-text"),
+  retryBtn: $("retry-btn"),
+  content: $("app-content"),
+  search: $("search"),
+  bookList: $("book-list"),
+  booksEmpty: $("books-empty"),
+  memberList: $("member-list"),
+  membersEmpty: $("members-empty"),
+  loanList: $("loan-list"),
+  loansEmpty: $("loans-empty"),
+  borrowForm: $("borrow-form"),
+  borrowMember: $("borrow-member"),
+  borrowBook: $("borrow-book"),
+  borrowPreview: $("borrow-preview"),
+  bookForm: $("book-form"),
+  memberForm: $("member-form"),
+};
+
+// ---------- 4. Small helpers ----------
+
+// Makes user text safe to put inside innerHTML.
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+let messageTimer = null;
+function showMessage(text, type = "success") {
+  el.message.textContent = text;
+  el.message.className = `message ${type}`;
+  el.message.hidden = false;
+  clearTimeout(messageTimer);
+  if (type === "success") {
+    messageTimer = setTimeout(() => (el.message.hidden = true), 4000);
+  }
+}
+
+function showFormErrors(form, errors) {
+  const box = form.querySelector(".form-errors");
+  box.innerHTML = errors.map((e) => `<li>${escapeHtml(e)}</li>`).join("");
+}
+
+function findById(list, id) {
+  return list.find((item) => item.id === id);
+}
+
+// Runs a save action with the button disabled, then reloads data.
+async function runAction(button, action, successText) {
+  button.disabled = true;
+  try {
+    await action();
+    await refreshData();
+    showMessage(successText, "success");
+    return true;
+  } catch (err) {
+    showMessage(`Something went wrong: ${err.message}`, "error");
+    return false;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// ---------- 5. Rendering ----------
+
+function renderBooks() {
+  const books = L.searchBooks(state.books, state.search);
+  el.booksEmpty.hidden = books.length > 0;
+  el.booksEmpty.textContent = state.books.length === 0
+    ? "No books yet. Add the first one!"
+    : `No books match "${state.search}".`;
+
+  el.bookList.innerHTML = books
+    .map((book) => {
+      const free = L.countFreeCopies(book, state.loans);
+      const pillClass = free === 0 ? "pill pill-none" : "pill";
+      const pillText = free === 0 ? "No free copies" : `${free} of ${book.total_copies} free`;
+      return `
+        <li>
+          <span class="item-main">
+            <span class="item-title">${escapeHtml(book.title)}</span>
+            <span class="item-sub">${escapeHtml(book.author)}${book.year ? " · " + book.year : ""}</span>
+          </span>
+          <span class="${pillClass}">${pillText}</span>
+        </li>`;
+    })
+    .join("");
+}
+
+function renderMembers() {
+  el.membersEmpty.hidden = state.members.length > 0;
+  el.memberList.innerHTML = state.members
+    .map((member) => {
+      const active = L.countActiveLoans(state.loans, member.id);
+      const pillClass = active >= L.MAX_ACTIVE_LOANS ? "pill pill-full" : "pill";
+      return `
+        <li>
+          <span class="item-main">
+            <span class="item-title">${escapeHtml(member.name)}</span>
+            <span class="item-sub">${escapeHtml(member.email)}</span>
+          </span>
+          <span class="${pillClass}">${active}/${L.MAX_ACTIVE_LOANS} loans</span>
+        </li>`;
+    })
+    .join("");
+}
+
+function renderLoans() {
+  const today = L.todayISO();
+  const active = state.loans.filter(L.isActive);
+  el.loansEmpty.hidden = active.length > 0;
+
+  el.loanList.innerHTML = active
+    .map((loan) => {
+      const book = findById(state.books, loan.book_id);
+      const member = findById(state.members, loan.member_id);
+      const overdue = L.isOverdue(loan, today);
+      const dueText = overdue ? `⚠ OVERDUE — was due ${loan.due_date}` : `Due ${loan.due_date}`;
+      return `
+        <li class="${overdue ? "overdue" : ""}">
+          <span class="item-main">
+            <span class="item-title">${escapeHtml(book ? book.title : "Unknown book")}</span>
+            <span class="item-sub">${escapeHtml(member ? member.name : "Unknown member")} · ${dueText}</span>
+          </span>
+          <button type="button" class="btn btn-small" data-return-id="${loan.id}">Return</button>
+        </li>`;
+    })
+    .join("");
+}
+
+function renderBorrowForm() {
+  const keepMember = el.borrowMember.value;
+  const keepBook = el.borrowBook.value;
+
+  el.borrowMember.innerHTML =
+    `<option value="">— choose a member —</option>` +
+    state.members
+      .map((m) => {
+        const active = L.countActiveLoans(state.loans, m.id);
+        return `<option value="${m.id}">${escapeHtml(m.name)} (${active}/${L.MAX_ACTIVE_LOANS})</option>`;
+      })
+      .join("");
+
+  el.borrowBook.innerHTML =
+    `<option value="">— choose a book —</option>` +
+    state.books
+      .map((b) => {
+        const free = L.countFreeCopies(b, state.loans);
+        return `<option value="${b.id}">${escapeHtml(b.title)} (${free} free)</option>`;
+      })
+      .join("");
+
+  el.borrowMember.value = keepMember;
+  el.borrowBook.value = keepBook;
+  updateBorrowPreview();
+}
+
+// Shows, before submitting, whether this loan is allowed and its due date.
+function updateBorrowPreview() {
+  const member = findById(state.members, Number(el.borrowMember.value));
+  const book = findById(state.books, Number(el.borrowBook.value));
+  if (!member || !book) {
+    el.borrowPreview.textContent = `Due date will be ${L.calculateDueDate(L.todayISO())}.`;
+    return;
+  }
+  const check = L.canBorrow(member, book, state.loans);
+  el.borrowPreview.textContent = check.ok
+    ? `✓ Allowed. Due back on ${L.calculateDueDate(L.todayISO())}.`
+    : `✗ ${check.reason}`;
+}
+
+function renderAll() {
+  renderBooks();
+  renderMembers();
+  renderLoans();
+  renderBorrowForm();
+}
+
+// ---------- 6. Loading data (loading → content or error) ----------
+
+async function refreshData() {
+  const data = await api.loadAll();
+  Object.assign(state, data);
+  renderAll();
+}
+
+async function loadApp() {
+  el.loading.hidden = false;
+  el.error.hidden = true;
+  el.content.hidden = true;
+  try {
+    await refreshData();
+    el.content.hidden = false;
+  } catch (err) {
+    el.errorText.textContent = err.message;
+    el.error.hidden = false;
+  } finally {
+    el.loading.hidden = true;
+  }
+}
+
+// ---------- 7. Event handlers ----------
+
+el.search.addEventListener("input", () => {
+  state.search = el.search.value;
+  renderBooks();
+});
+
+el.retryBtn.addEventListener("click", () => (api ? loadApp() : location.reload()));
+el.borrowMember.addEventListener("change", updateBorrowPreview);
+el.borrowBook.addEventListener("change", updateBorrowPreview);
+
+el.bookForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = el.bookForm.elements;
+  const form = el.bookForm;
+  const book = {
+    title: f.title.value.trim(),
+    author: f.author.value.trim(),
+    year: f.year.value === "" ? null : Number(f.year.value),
+    total_copies: Number(f.total_copies.value),
+  };
+  const errors = L.validateBook(book);
+  showFormErrors(form, errors);
+  if (errors.length) return;
+
+  const ok = await runAction(form.querySelector("button"), () => api.addBook(book), `Book "${book.title}" added.`);
+  if (ok) form.reset();
+});
+
+el.memberForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = el.memberForm.elements;
+  const form = el.memberForm;
+  const member = {
+    name: f.name.value.trim(),
+    email: f.email.value.trim().toLowerCase(),
+  };
+  const errors = L.validateMember(member, state.members);
+  showFormErrors(form, errors);
+  if (errors.length) return;
+
+  const ok = await runAction(form.querySelector("button"), () => api.addMember(member), `Welcome, ${member.name}!`);
+  if (ok) form.reset();
+});
+
+el.borrowForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const member = findById(state.members, Number(el.borrowMember.value));
+  const book = findById(state.books, Number(el.borrowBook.value));
+
+  // The business rules decide — the UI just asks.
+  const check = L.canBorrow(member, book, state.loans);
+  if (!check.ok) {
+    showMessage(check.reason, "error");
+    return;
+  }
+
+  const loanDate = L.todayISO();
+  const loan = {
+    book_id: book.id,
+    member_id: member.id,
+    loan_date: loanDate,
+    due_date: L.calculateDueDate(loanDate),
+  };
+  const ok = await runAction(
+    el.borrowForm.querySelector("button"),
+    () => api.addLoan(loan),
+    `${member.name} borrowed "${book.title}". Due ${loan.due_date}.`
+  );
+  if (ok) el.borrowForm.reset();
+  updateBorrowPreview();
+});
+
+// One listener for all "Return" buttons (event delegation).
+el.loanList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-return-id]");
+  if (!button) return;
+  const loan = findById(state.loans, Number(button.dataset.returnId));
+  const book = loan && findById(state.books, loan.book_id);
+  runAction(button, () => api.returnLoan(loan.id, L.todayISO()), `"${book ? book.title : "Book"}" returned. Thank you!`);
+});
+
+// ---------- 8. Start ----------
+
+function start() {
+  if (DEMO_MODE) {
+    api = createDemoApi();
+    el.modeBadge.textContent = "Demo mode — add your Supabase keys in app.js to save data";
+    el.modeBadge.hidden = false;
+  } else if (!window.supabase) {
+    el.loading.hidden = true;
+    el.errorText.textContent = "The Supabase library could not be loaded. Check your internet connection.";
+    el.error.hidden = false;
+    return;
+  } else {
+    api = createSupabaseApi();
+  }
+  loadApp();
+}
+
+start();
