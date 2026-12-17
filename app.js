@@ -20,7 +20,17 @@ const L = LibraryLogic;
 const DEMO_MODE =
   CONFIG.SUPABASE_URL.startsWith("PASTE_") || CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE_");
 
-// ---------- 2. Data layer: same 5 functions for Supabase and demo ----------
+// ---------- 2. Data layer: the same functions for Supabase and demo ----------
+// Data:     loadAll, addBook, addMember, addLoan, returnLoan
+// Accounts: currentEmail, signUp, signIn, signOut
+// An account is linked to a member by the same email address.
+
+// An error whose text is a translation key (shown to the user in their language).
+function userError(messageKey) {
+  const err = new Error(messageKey);
+  err.messageKey = messageKey;
+  return err;
+}
 
 function createSupabaseApi() {
   const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
@@ -55,6 +65,28 @@ function createSupabaseApi() {
     },
     async returnLoan(id, date) {
       check(await db.from("loans").update({ returned_at: date }).eq("id", id));
+    },
+
+    // ----- Accounts (Supabase Auth) -----
+    async currentEmail() {
+      const { data } = await db.auth.getSession();
+      return data.session ? data.session.user.email : null;
+    },
+    async signUp({ name, email, password }) {
+      const { data, error } = await db.auth.signUp({ email, password, options: { data: { name } } });
+      if (error) throw /already/i.test(error.message) ? userError("accountExists") : error;
+      if (data.user && data.user.identities && data.user.identities.length === 0) throw userError("accountExists");
+      // create the member row for this email, unless the librarian already added it
+      const existing = check(await db.from("members").select("id").eq("email", email));
+      if (existing.length === 0) check(await db.from("members").insert({ name, email }));
+      return { needsConfirmation: !data.session }; // true when "Confirm email" is on in Supabase
+    },
+    async signIn({ email, password }) {
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) throw userError(/confirm/i.test(error.message) ? "confirmEmail" : "wrongLogin");
+    },
+    async signOut() {
+      await db.auth.signOut();
     },
   };
 }
@@ -140,7 +172,40 @@ function createDemoApi() {
       data.loans.find((l) => l.id === id).returned_at = date || today;
       save();
     },
+
+    // ----- Accounts (demo: stored in this browser, the password only as a SHA-256 hash) -----
+    async currentEmail() {
+      return localStorage.getItem(DEMO_SESSION_KEY);
+    },
+    async signUp({ name, email, password }) {
+      await wait();
+      if (data.accounts.some((a) => a.email === email)) throw userError("accountExists");
+      data.accounts.push({ email, passwordHash: await sha256(password) });
+      if (!data.members.some((m) => m.email === email)) {
+        data.members.push({ id: nextId(data.members), name, email });
+      }
+      save();
+      localStorage.setItem(DEMO_SESSION_KEY, email);
+      return { needsConfirmation: false };
+    },
+    async signIn({ email, password }) {
+      await wait();
+      const account = data.accounts.find((a) => a.email === email);
+      if (!account || account.passwordHash !== (await sha256(password))) throw userError("wrongLogin");
+      localStorage.setItem(DEMO_SESSION_KEY, email);
+    },
+    async signOut() {
+      localStorage.removeItem(DEMO_SESSION_KEY);
+    },
   };
+}
+
+const DEMO_SESSION_KEY = "library-demo-session";
+
+// "secret1" → "5b4b…" (hex). The demo never stores a plain password.
+async function sha256(text) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---------- 3. State & element references ----------
