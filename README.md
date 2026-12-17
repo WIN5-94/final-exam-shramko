@@ -5,6 +5,7 @@
 
 A small web app for a school sci-fi library: add books and members, search books,
 borrow and return books, and see overdue loans in red.
+The interface is available in **English, Русский and Кыргызча** (EN / RU / KY buttons in the header).
 
 ## Rules
 
@@ -21,7 +22,8 @@ borrow and return books, and see overdue loans in red.
 |------|--------------|
 | `index.html` | Page structure, forms with labels, loading / empty / error / success states, footer |
 | `style.css` | Pastel School theme (lavender + pink), responsive at 375px and desktop |
-| `logic.js` | Pure business rules only (no DOM, no Supabase) |
+| `logic.js` | Pure business rules only (no DOM, no Supabase); returns codes like `loanLimit` |
+| `i18n.js` | Translations (EN / RU / KY), `t()` helper, remembers the chosen language |
 | `app.js` | UI: rendering, forms, search, borrow/return, Supabase connection |
 | `tests.html` | Opens in the browser and runs 5 unit tests on `logic.js` |
 | `supabase_schema.sql` | Tables, Row Level Security, `anon` policies and sci-fi seed data |
@@ -34,6 +36,7 @@ borrow and return books, and see overdue loans in red.
    - Neuromancer has 0 free copies → borrowing it is blocked.
    - Ben's loan of Foundation is overdue → shown in red.
    - Search "weir" → shows only Andy Weir's books.
+   - Click **RU** or **KY** → all labels, lists and messages switch language.
 
 ## How to connect Supabase
 
