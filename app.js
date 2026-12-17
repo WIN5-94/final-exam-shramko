@@ -441,6 +441,10 @@ document.querySelectorAll("[data-lang]").forEach((button) => {
   button.addEventListener("click", () => {
     setLanguage(button.dataset.lang);
     renderAll();
+    // replay the short fade animation
+    document.body.classList.remove("lang-switch-anim");
+    void document.body.offsetWidth;
+    document.body.classList.add("lang-switch-anim");
   });
 });
 
@@ -462,6 +466,10 @@ el.bookList.addEventListener("click", (event) => {
   document.getElementById("borrow").scrollIntoView({ behavior: "smooth" });
   el.borrowMember.focus({ preventScroll: true });
 });
+
+// Navigation shadow after the page is scrolled a little.
+const nav = document.querySelector(".site-nav");
+window.addEventListener("scroll", () => nav.classList.toggle("scrolled", window.scrollY > 10), { passive: true });
 
 el.retryBtn.addEventListener("click", () => (api ? loadApp() : location.reload()));
 el.borrowMember.addEventListener("change", updateBorrowPreview);

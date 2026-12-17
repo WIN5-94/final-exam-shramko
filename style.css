@@ -681,3 +681,43 @@ form .btn { margin-top: 1.25rem; }
   from { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
   to   { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.3) rotate(180deg); }
 }
+
+/* ---------- Animation: band, navigation, buttons, language switch ---------- */
+
+/* Iridescent band slowly flows; its books sway */
+.band { background-size: 100% 100%, 300% 300%; animation: flow 16s ease-in-out infinite; }
+.band-book { animation: sway 5s ease-in-out infinite; transform-origin: bottom center; }
+.band-book:nth-child(2) { animation-delay: 0.8s; animation-duration: 6s; }
+.band-book:nth-child(3) { animation-delay: 1.6s; }
+
+/* Navigation gets a shadow after scrolling (class set by app.js); logo star spins */
+.site-nav { transition: box-shadow 0.3s ease, background 0.3s ease; }
+.site-nav.scrolled { box-shadow: 0 8px 24px rgba(76, 29, 149, 0.12); background: rgba(250, 245, 255, 0.96); }
+.logo-star { display: inline-block; animation: spinStar 8s linear infinite; }
+.logo:hover .logo-star { animation-duration: 1.2s; }
+
+/* Buttons: a light sweep on hover */
+.btn { position: relative; overflow: hidden; }
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+.btn:hover::after { transform: translateX(120%); }
+.btn:active, .pill-btn:active, .lang-btn:active { transform: scale(0.94); }
+.pill-btn, .lang-btn { transition: background 0.3s, color 0.3s, transform 0.15s; }
+
+/* Short fade when the language changes (class set by app.js) */
+body.lang-switch-anim main, body.lang-switch-anim .hero-text { animation: langFade 0.45s ease; }
+
+/* Inputs glow when focused */
+input, select { transition: border-color 0.3s, box-shadow 0.3s; }
+input:focus, select:focus { box-shadow: 0 0 0 4px rgba(196, 181, 253, 0.45); }
+
+@keyframes flow     { 50% { background-position: 0 0, 100% 50%; } }
+@keyframes sway     { 50% { transform: rotate(-4deg); } }
+@keyframes spinStar { to { transform: rotate(360deg); } }
+@keyframes langFade { from { opacity: 0.2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
