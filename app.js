@@ -28,8 +28,9 @@ function createSupabaseApi() {
   // Throws a readable error if Supabase returned one.
   function check({ data, error }) {
     if (error) {
-      if (error.code === "23505") throw new Error(t("emailTaken"));
-      throw new Error(error.message);
+      const err = new Error(error.message);
+      if (error.code === "23505") err.messageKey = "emailTaken"; // duplicate email
+      throw err;
     }
     return data;
   }
@@ -187,7 +188,7 @@ function showFormErrors(form, errors) {
 
 // Turns a canBorrow() result code into a translated sentence.
 function borrowReason(code, member, book) {
-  return t(code, { name: member && member.name, title: book && book.title, max: L.MAX_ACTIVE_LOANS });
+  return t(code, { name: member && tName(member.name), title: book && tName(book.title), max: L.MAX_ACTIVE_LOANS });
 }
 
 function findById(list, id) {
@@ -203,7 +204,8 @@ async function runAction(button, action, successText) {
     showMessage(successText, "success");
     return true;
   } catch (err) {
-    showMessage(t("errGeneric", { msg: err.message }), "error");
+    console.error(err); // technical details for the developer
+    showMessage(t(err.messageKey || "errGeneric"), "error");
     return false;
   } finally {
     button.disabled = false;
@@ -230,7 +232,11 @@ function renderStats() {
 
 function renderBooks() {
   // 1) search by title/author (logic.js), 2) filter pills: all / available / out
-  const books = L.searchBooks(state.books, state.search).filter((book) => {
+  // Search works with the original AND the translated names ("Dune" or "Дюна").
+  const localized = (b) => ({ ...b, title: tName(b.title), author: tName(b.author) });
+  const found = state.books.filter((b) => L.searchBooks([b, localized(b)], state.search).length > 0);
+
+  const books = found.filter((book) => {
     const free = L.countFreeCopies(book, state.loans);
     if (state.filter === "available") return free > 0;
     if (state.filter === "out") return free === 0;
@@ -252,11 +258,11 @@ function renderBooks() {
         <li class="book-card">
           <div class="book-cover ${coverClass(book)}" aria-hidden="true">
             ${badge}
-            <span class="book-cover-title">${escapeHtml(book.title)}</span>
+            <span class="book-cover-title">${escapeHtml(tName(book.title))}</span>
           </div>
           <div class="book-body">
-            <p class="eyebrow">${escapeHtml(book.author)}</p>
-            <h3>${escapeHtml(book.title)}</h3>
+            <p class="eyebrow">${escapeHtml(tName(book.author))}</p>
+            <h3>${escapeHtml(tName(book.title))}</h3>
             <p class="book-meta">${book.year ? book.year + " · " : ""}${free === 0 ? t("noFree") : t("freeOf", { free, total: book.total_copies })}</p>
             <button type="button" class="link-btn" data-borrow-book="${book.id}" ${free === 0 ? "disabled" : ""}>
               ${t("borrowBtn")} <span aria-hidden="true">→</span>
@@ -276,7 +282,7 @@ function renderMembers() {
       return `
         <li>
           <span>
-            <span class="member-name">${escapeHtml(member.name)}</span>
+            <span class="member-name">${escapeHtml(tName(member.name))}</span>
             <span class="member-email">${escapeHtml(member.email)}</span>
           </span>
           <span class="${countClass}">${t("loansCount", { n: active, max: L.MAX_ACTIVE_LOANS })}</span>
@@ -295,14 +301,14 @@ function renderLoans() {
       const book = findById(state.books, loan.book_id);
       const member = findById(state.members, loan.member_id);
       const overdue = L.isOverdue(loan, today);
-      const date = `<span class="nowrap">${loan.due_date}</span>`;
+      const date = `<span class="nowrap">${formatDate(loan.due_date)}</span>`;
       const dueText = t(overdue ? "overdue" : "due", { date });
       return `
         <li class="loan ${overdue ? "overdue" : ""}">
           <span class="loan-spine ${book ? coverClass(book) : "cover cover-1"}" aria-hidden="true"></span>
           <span class="loan-main">
-            <span class="loan-title">${escapeHtml(book ? book.title : t("unknownBook"))}</span>
-            <span class="loan-sub">${escapeHtml(member ? member.name : t("unknownMember"))} · ${dueText}</span>
+            <span class="loan-title">${escapeHtml(book ? tName(book.title) : t("unknownBook"))}</span>
+            <span class="loan-sub">${escapeHtml(member ? tName(member.name) : t("unknownMember"))} · ${dueText}</span>
           </span>
           <button type="button" class="btn btn-outline btn-small" data-return-id="${loan.id}">${t("returnBtn")}</button>
         </li>`;
@@ -319,7 +325,7 @@ function renderBorrowForm() {
     state.members
       .map((m) => {
         const active = L.countActiveLoans(state.loans, m.id);
-        return `<option value="${m.id}">${escapeHtml(m.name)} (${active}/${L.MAX_ACTIVE_LOANS})</option>`;
+        return `<option value="${m.id}">${escapeHtml(tName(m.name))} (${active}/${L.MAX_ACTIVE_LOANS})</option>`;
       })
       .join("");
 
@@ -328,7 +334,7 @@ function renderBorrowForm() {
     state.books
       .map((b) => {
         const free = L.countFreeCopies(b, state.loans);
-        return `<option value="${b.id}">${escapeHtml(t("bookOption", { title: b.title, free }))}</option>`;
+        return `<option value="${b.id}">${escapeHtml(t("bookOption", { title: tName(b.title), free }))}</option>`;
       })
       .join("");
 
@@ -342,12 +348,12 @@ function updateBorrowPreview() {
   const member = findById(state.members, Number(el.borrowMember.value));
   const book = findById(state.books, Number(el.borrowBook.value));
   if (!member || !book) {
-    el.borrowPreview.textContent = t("dueWillBe", { date: L.calculateDueDate(L.todayISO()) });
+    el.borrowPreview.textContent = t("dueWillBe", { date: formatDate(L.calculateDueDate(L.todayISO())) });
     return;
   }
   const check = L.canBorrow(member, book, state.loans);
   el.borrowPreview.textContent = check.ok
-    ? t("allowed", { date: L.calculateDueDate(L.todayISO()) })
+    ? t("allowed", { date: formatDate(L.calculateDueDate(L.todayISO())) })
     : `✗ ${borrowReason(check.code, member, book)}`;
 }
 
@@ -375,8 +381,8 @@ async function loadApp() {
     await refreshData();
     el.content.hidden = false;
   } catch (err) {
-    el.errorText.textContent = err.message;
-    el.error.hidden = false;
+    console.error(err); // technical details for the developer
+    el.error.hidden = false; // the hint text is translated (data-i18n="loadErrorHint")
   } finally {
     el.loading.hidden = true;
   }
@@ -434,7 +440,7 @@ el.bookForm.addEventListener("submit", async (event) => {
   showFormErrors(form, errors);
   if (errors.length) return;
 
-  const ok = await runAction(form.querySelector("button"), () => api.addBook(book), t("bookAdded", { title: book.title }));
+  const ok = await runAction(form.querySelector("button"), () => api.addBook(book), t("bookAdded", { title: tName(book.title) }));
   if (ok) form.reset();
 });
 
@@ -450,7 +456,7 @@ el.memberForm.addEventListener("submit", async (event) => {
   showFormErrors(form, errors);
   if (errors.length) return;
 
-  const ok = await runAction(form.querySelector("button"), () => api.addMember(member), t("welcome", { name: member.name }));
+  const ok = await runAction(form.querySelector("button"), () => api.addMember(member), t("welcome", { name: tName(member.name) }));
   if (ok) form.reset();
 });
 
@@ -476,7 +482,7 @@ el.borrowForm.addEventListener("submit", async (event) => {
   const ok = await runAction(
     el.borrowForm.querySelector("button"),
     () => api.addLoan(loan),
-    t("borrowed", { name: member.name, title: book.title, date: loan.due_date })
+    t("borrowed", { name: tName(member.name), title: tName(book.title), date: formatDate(loan.due_date) })
   );
   if (ok) el.borrowForm.reset();
   updateBorrowPreview();
@@ -488,7 +494,7 @@ el.loanList.addEventListener("click", (event) => {
   if (!button) return;
   const loan = findById(state.loans, Number(button.dataset.returnId));
   const book = loan && findById(state.books, loan.book_id);
-  runAction(button, () => api.returnLoan(loan.id, L.todayISO()), t("returned", { title: book ? book.title : t("unknownBook") }));
+  runAction(button, () => api.returnLoan(loan.id, L.todayISO()), t("returned", { title: book ? tName(book.title) : t("unknownBook") }));
 });
 
 // ---------- 8. Start ----------
