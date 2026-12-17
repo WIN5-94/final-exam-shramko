@@ -65,16 +65,16 @@ function createDemoApi() {
   let nextId = 100;
   const data = {
     books: [
-      { id: 1, title: "Dune", author: "Frank Herbert", year: 1965, total_copies: 3 },
-      { id: 2, title: "Foundation", author: "Isaac Asimov", year: 1951, total_copies: 2 },
-      { id: 3, title: "Neuromancer", author: "William Gibson", year: 1984, total_copies: 1 },
-      { id: 4, title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", year: 1969, total_copies: 2 },
-      { id: 5, title: "Fahrenheit 451", author: "Ray Bradbury", year: 1953, total_copies: 2 },
-      { id: 6, title: "The Martian", author: "Andy Weir", year: 2011, total_copies: 3 },
-      { id: 7, title: "Hyperion", author: "Dan Simmons", year: 1989, total_copies: 1 },
-      { id: 8, title: "The Three-Body Problem", author: "Liu Cixin", year: 2008, total_copies: 2 },
-      { id: 9, title: "Solaris", author: "Stanisław Lem", year: 1961, total_copies: 1 },
-      { id: 10, title: "Project Hail Mary", author: "Andy Weir", year: 2021, total_copies: 2 },
+      { id: 1, title: "Dune", author: "Frank Herbert", year: 1965, total_copies: 3, isbn: "9780441172719" },
+      { id: 2, title: "Foundation", author: "Isaac Asimov", year: 1951, total_copies: 2, isbn: "9780553293357" },
+      { id: 3, title: "Neuromancer", author: "William Gibson", year: 1984, total_copies: 1, isbn: "9780441569595" },
+      { id: 4, title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", year: 1969, total_copies: 2, isbn: "9780441478125" },
+      { id: 5, title: "Fahrenheit 451", author: "Ray Bradbury", year: 1953, total_copies: 2, isbn: "9781451673319" },
+      { id: 6, title: "The Martian", author: "Andy Weir", year: 2011, total_copies: 3, isbn: "9780553418026" },
+      { id: 7, title: "Hyperion", author: "Dan Simmons", year: 1989, total_copies: 1, isbn: "9780553283686" },
+      { id: 8, title: "The Three-Body Problem", author: "Liu Cixin", year: 2008, total_copies: 2, isbn: "9780765382030" },
+      { id: 9, title: "Solaris", author: "Stanisław Lem", year: 1961, total_copies: 1, isbn: "9780156027601" },
+      { id: 10, title: "Project Hail Mary", author: "Andy Weir", year: 2021, total_copies: 2, isbn: "9780593135204" },
     ],
     members: [
       { id: 1, name: "Alice Novak", email: "alice.novak@school.example" },
@@ -238,8 +238,16 @@ async function runAction(button, action, successText) {
 // ---------- 5. Rendering ----------
 
 // Each book gets one of 6 pastel cover gradients (cover-1 … cover-6 in style.css).
+// The gradient is the background; the real cover picture (if the book has an ISBN) lies on top.
 function coverClass(book) {
   return `cover cover-${(book.id % 6) + 1}`;
+}
+
+function coverImages(book) {
+  const url = L.coverUrl(book);
+  if (!url) return "";
+  // a blurred copy fills the box, the sharp cover sits in the middle
+  return `<img class="cover-blur" src="${url}" alt="" loading="lazy"><img class="cover-img" src="${url}" alt="" loading="lazy">`;
 }
 
 // Animation: a number counts from its old value to the new one.
@@ -297,7 +305,8 @@ function renderBooks() {
         : `<span class="badge">${t("freeOf", { free, total: book.total_copies })}</span>`;
       return `
         <li class="book-card" style="--i: ${i}">
-          <div class="book-cover ${coverClass(book)}" aria-hidden="true">
+          <div class="book-cover ${coverClass(book)} ${L.coverUrl(book) ? "has-img" : ""}" aria-hidden="true">
+            ${coverImages(book)}
             ${badge}
             <span class="book-cover-title">${escapeHtml(tName(book.title))}</span>
           </div>
@@ -346,7 +355,7 @@ function renderLoans() {
       const dueText = t(overdue ? "overdue" : "due", { date });
       return `
         <li class="loan ${overdue ? "overdue" : ""}" style="--i: ${i}">
-          <span class="loan-spine ${book ? coverClass(book) : "cover cover-1"}" aria-hidden="true"></span>
+          <span class="loan-thumb ${book ? coverClass(book) : "cover cover-1"}" aria-hidden="true">${book && L.coverUrl(book) ? `<img class="cover-img" src="${L.coverUrl(book)}" alt="" loading="lazy">` : ""}</span>
           <span class="loan-main">
             <span class="loan-title">${escapeHtml(book ? tName(book.title) : t("unknownBook"))}</span>
             <span class="loan-sub">${escapeHtml(member ? tName(member.name) : t("unknownMember"))} · ${dueText}</span>
@@ -467,6 +476,15 @@ el.bookList.addEventListener("click", (event) => {
   el.borrowMember.focus({ preventScroll: true });
 });
 
+// A cover picture that cannot be loaded is removed, so the pastel gradient + title shows instead.
+document.addEventListener("error", (event) => {
+  const img = event.target;
+  if (img.tagName !== "IMG" || !img.closest(".cover")) return;
+  const cover = img.closest(".cover");
+  cover.classList.remove("has-img");
+  cover.querySelectorAll("img").forEach((node) => node.remove());
+}, true); // "error" does not bubble, so listen in the capture phase
+
 // Navigation shadow after the page is scrolled a little.
 const nav = document.querySelector(".site-nav");
 window.addEventListener("scroll", () => nav.classList.toggle("scrolled", window.scrollY > 10), { passive: true });
@@ -484,6 +502,7 @@ el.bookForm.addEventListener("submit", async (event) => {
     author: f.author.value.trim(),
     year: f.year.value === "" ? null : Number(f.year.value),
     total_copies: Number(f.total_copies.value),
+    isbn: L.cleanIsbn(f.isbn.value) || null,
   };
   const errors = L.validateBook(book);
   showFormErrors(form, errors);
