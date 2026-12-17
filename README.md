@@ -2,6 +2,7 @@
 
 **Student:** Zlata Shramko · **Project:** 3. Library Tracker (books, members, loans)
 **Theme:** Pastel School · **Data topic:** Science fiction
+**Live site:** https://final-exam-shramko.tytiapatytia.workers.dev
 
 A small web app for a school sci-fi library: add books and members, search books,
 borrow and return books, and see overdue loans in red.
@@ -46,7 +47,7 @@ the reading history and the favourite author (`memberProfile()` in `logic.js`).
 | `tests.html` | Opens in the browser and runs 5 unit tests on `logic.js` |
 | `supabase_schema.sql` | Tables, Row Level Security, `anon` policies and sci-fi seed data |
 | `d1_schema.sql` | The same tables for Cloudflare D1 (SQLite) + `users` and `sessions` for accounts |
-| `functions/api/[[route]].js` | Cloudflare Pages Functions server: `/api/...` for data, borrowing rules and accounts |
+| `functions/api/[[route]].js` | Cloudflare server (run by `worker.js`): `/api/...` for data, borrowing rules and accounts |
 
 ## How to test
 
@@ -68,22 +69,22 @@ the reading history and the favourite author (`memberProfile()` in `logic.js`).
 `app.js` chooses automatically when the page starts:
 
 1. **Supabase** — if `SUPABASE_URL` / `SUPABASE_ANON_KEY` are filled in.
-2. **Cloudflare D1** — if the site runs on Cloudflare Pages and `/api/health` answers.
+2. **Cloudflare D1** — if the site runs on Cloudflare and `/api/health` answers.
 3. **Demo** — otherwise (e.g. `index.html` opened from disk): data in this browser only.
 
 ## How to deploy on Cloudflare (site + D1 database)
 
-1. **Create the database:** Cloudflare dashboard → **Storage & Databases → D1 SQL Database → Create** →
-   name `library` → Create.
-2. **Create the tables:** open the database → **Console** → paste all of `d1_schema.sql` → **Execute**.
-   Check in **Tables**: `books` has 10 rows.
-3. **Create the site:** **Workers & Pages → Create → Pages → Import an existing Git repository** →
-   choose this repository → Framework preset **None**, build command and output directory **empty** →
-   **Save and Deploy**.
-4. **Connect the database to the site:** the Pages project → **Settings → Bindings → Add → D1 database** →
-   Variable name **`DB`** (exactly), database **`library`** → Save.
-5. **Redeploy** so the binding is used: **Deployments** → the latest one → **⋯ → Retry deployment**.
-6. Open `https://<project>.pages.dev` — no "Demo mode" badge; sign up, reload, the account is still there.
+**Live site:** https://final-exam-shramko.tytiapatytia.workers.dev
+
+The site runs as a Cloudflare **Worker** connected to this GitHub repository: every push to `main`
+is built and published automatically (`npx wrangler deploy`).
+
+- `wrangler.jsonc` — Worker name, the static site as assets, and the D1 database `library` bound as `DB`.
+- `worker.js` — sends `/api/...` to `functions/api/[[route]].js`, everything else to the static files.
+- `.assetsignore` — server code, SQL and config files are not published as pages.
+
+Database setup (done once): **Storage & Databases → D1 → Create** → name `library` →
+**Console** → paste `d1_console.sql` → **Execute** (10 books, 5 members, 8 loans).
 
 Passwords are stored only as PBKDF2-SHA-256 hashes with a random salt; the login is an HttpOnly,
 Secure session cookie. The server checks the rules again (max 2 active loans, a free copy needed,
