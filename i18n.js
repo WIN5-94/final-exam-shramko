@@ -89,9 +89,17 @@ const TRANSLATIONS = {
     footerTagline: "Science fiction school library",
     footerExplore: "Explore",
     footerProject: "Project",
+    logo: "Library Tracker",
+    metaDescription: "Library Tracker for a school sci-fi library: books, members and loans.",
+    navAria: "Sections",
+    statsAria: "Library in numbers",
+    loadErrorHint: "Check the internet connection and the database settings.",
+    langEn: "EN",
+    langRu: "RU",
+    langKy: "KY",
 
     // Messages after actions
-    errGeneric: "Something went wrong: {msg}",
+    errGeneric: "Something went wrong. Please try again.",
     emailTaken: "This email is already registered.",
     bookAdded: "Book “{title}” added.",
     welcome: "Welcome, {name}!",
@@ -120,11 +128,11 @@ const TRANSLATIONS = {
     appName: "📚 Учёт библиотеки",
     tagline: "Школьная библиотека научной фантастики — книги, читатели и выдачи",
     language: "Язык",
-    demoMode: "Демо-режим — добавьте ключи Supabase в app.js, чтобы сохранять данные",
+    demoMode: "Демо-режим: изменения не сохраняются после перезагрузки. Подключите базу данных, чтобы сохранять их.",
     loading: "Загружаем библиотеку…",
     loadError: "Не удалось загрузить библиотеку.",
     retry: "Попробовать снова",
-    supabaseMissing: "Не удалось загрузить библиотеку Supabase. Проверьте подключение к интернету.",
+    supabaseMissing: "Не удалось загрузить модуль базы данных. Проверьте подключение к интернету.",
 
     borrowTitle: "Выдать книгу",
     borrowHint: "Не более 2 активных выдач на читателя · срок 14 дней",
@@ -149,7 +157,7 @@ const TRANSLATIONS = {
 
     booksTitle: "Книги и истории",
     searchLabel: "Поиск по названию или автору",
-    searchPlaceholder: "например, Dune или Asimov",
+    searchPlaceholder: "например, Дюна или Азимов",
     noBooksYet: "Книг пока нет. Добавьте первую!",
     noBooksMatch: "По запросу «{q}» ничего не найдено.",
     noFree: "Нет свободных",
@@ -197,9 +205,17 @@ const TRANSLATIONS = {
     footerTagline: "Школьная библиотека фантастики",
     footerExplore: "Разделы",
     footerProject: "Проект",
+    logo: "Учёт библиотеки",
+    metaDescription: "Учёт школьной библиотеки фантастики: книги, читатели и выдачи.",
+    navAria: "Разделы",
+    statsAria: "Библиотека в цифрах",
+    loadErrorHint: "Проверьте подключение к интернету и настройки базы данных.",
+    langEn: "АНГ",
+    langRu: "РУС",
+    langKy: "КЫР",
 
-    errGeneric: "Что-то пошло не так: {msg}",
-    emailTaken: "Этот email уже зарегистрирован.",
+    errGeneric: "Что-то пошло не так. Попробуйте ещё раз.",
+    emailTaken: "Этот адрес эл. почты уже зарегистрирован.",
     bookAdded: "Книга «{title}» добавлена.",
     welcome: "Добро пожаловать, {name}!",
     borrowed: "{name}: выдана книга «{title}». Вернуть до {date}.",
@@ -216,8 +232,8 @@ const TRANSLATIONS = {
     yearInvalid: "Год — целое число от 1800 до {max}.",
     copiesInvalid: "Количество экземпляров — целое число от 1 до 50.",
     nameShort: "Имя — минимум 2 символа.",
-    emailInvalid: "Введите корректный email.",
-    emailExists: "Читатель с таким email уже есть.",
+    emailInvalid: "Введите корректный адрес эл. почты.",
+    emailExists: "Читатель с таким адресом эл. почты уже есть.",
   },
 
   ky: {
@@ -225,11 +241,11 @@ const TRANSLATIONS = {
     appName: "📚 Китепкана эсеби",
     tagline: "Мектептин илимий фантастика китепканасы — китептер, окурмандар жана берилген китептер",
     language: "Тил",
-    demoMode: "Демо режим — маалыматтарды сактоо үчүн app.js файлына Supabase ачкычтарын кошуңуз",
+    demoMode: "Демо режим: өзгөртүүлөр баракты жаңыртканда сакталбайт. Аларды сактоо үчүн маалымат базасын туташтырыңыз.",
     loading: "Китепкана жүктөлүүдө…",
     loadError: "Китепкананы жүктөө мүмкүн болгон жок.",
     retry: "Кайра аракет кылуу",
-    supabaseMissing: "Supabase китепканасы жүктөлгөн жок. Интернет байланышын текшериңиз.",
+    supabaseMissing: "Маалымат базасынын модулу жүктөлгөн жок. Интернет байланышын текшериңиз.",
 
     borrowTitle: "Китеп берүү",
     borrowHint: "Бир окурманга эң көп 2 китеп · мөөнөтү 14 күн",
@@ -254,7 +270,7 @@ const TRANSLATIONS = {
 
     booksTitle: "Китептер жана окуялар",
     searchLabel: "Аталышы же автору боюнча издөө",
-    searchPlaceholder: "мисалы, Dune же Asimov",
+    searchPlaceholder: "мисалы, Дюна же Азимов",
     noBooksYet: "Азырынча китеп жок. Биринчисин кошуңуз!",
     noBooksMatch: "«{q}» боюнча китеп табылган жок.",
     noFree: "Бош нуска жок",
@@ -302,9 +318,17 @@ const TRANSLATIONS = {
     footerTagline: "Мектептин фантастика китепканасы",
     footerExplore: "Бөлүмдөр",
     footerProject: "Долбоор",
+    logo: "Китепкана эсеби",
+    metaDescription: "Мектептин фантастика китепканасынын эсеби: китептер, окурмандар жана берилген китептер.",
+    navAria: "Бөлүмдөр",
+    statsAria: "Китепкана сандарда",
+    loadErrorHint: "Интернет байланышын жана маалымат базасынын жөндөөлөрүн текшериңиз.",
+    langEn: "АНГ",
+    langRu: "ОРУС",
+    langKy: "КЫР",
 
-    errGeneric: "Ката кетти: {msg}",
-    emailTaken: "Бул email мурунтан катталган.",
+    errGeneric: "Ката кетти. Кайра аракет кылыңыз.",
+    emailTaken: "Бул электрондук почта мурунтан катталган.",
     bookAdded: "«{title}» китеби кошулду.",
     welcome: "Кош келиңиз, {name}!",
     borrowed: "{name} «{title}» китебин алды. Мөөнөтү: {date}.",
@@ -321,20 +345,45 @@ const TRANSLATIONS = {
     yearInvalid: "Жылы 1800дөн {max}ге чейинки бүтүн сан болушу керек.",
     copiesInvalid: "Нускалардын саны 1ден 50гө чейинки бүтүн сан болушу керек.",
     nameShort: "Аты-жөнү кеминде 2 белгиден турушу керек.",
-    emailInvalid: "Туура email жазыңыз.",
-    emailExists: "Мындай email менен окурман мурунтан бар.",
+    emailInvalid: "Туура электрондук почта дарегин жазыңыз.",
+    emailExists: "Мындай электрондук почта менен окурман мурунтан бар.",
   },
+};
+
+// Names of the demo books, authors and members in Cyrillic (used for RU and KY).
+// Books added by users are shown exactly as they were typed.
+const CYRILLIC_NAMES = {
+  "Dune": "Дюна",
+  "Foundation": "Основание",
+  "Neuromancer": "Нейромант",
+  "The Left Hand of Darkness": "Левая рука Тьмы",
+  "Fahrenheit 451": "451 градус по Фаренгейту",
+  "The Martian": "Марсианин",
+  "Hyperion": "Гиперион",
+  "The Three-Body Problem": "Задача трёх тел",
+  "Solaris": "Солярис",
+  "Project Hail Mary": "Проект «Аве Мария»",
+  "Frank Herbert": "Фрэнк Герберт",
+  "Isaac Asimov": "Айзек Азимов",
+  "William Gibson": "Уильям Гибсон",
+  "Ursula K. Le Guin": "Урсула К. Ле Гуин",
+  "Ray Bradbury": "Рэй Брэдбери",
+  "Andy Weir": "Энди Вейер",
+  "Dan Simmons": "Дэн Симмонс",
+  "Liu Cixin": "Лю Цысинь",
+  "Stanisław Lem": "Станислав Лем",
+  "Alice Novak": "Алиса Новак",
+  "Ben Carter": "Бен Картер",
+  "Chloe Martin": "Хлоя Мартин",
+  "Daniel Kim": "Даниэль Ким",
+  "Emma Petrenko": "Эмма Петренко",
+  "Zlata Shramko": "Злата Шрамко",
 };
 
 const LANGUAGES = ["en", "ru", "ky"];
 
-// Saved choice → browser language → English.
-let currentLang = (function () {
-  const saved = localStorage.getItem("lang");
-  if (LANGUAGES.includes(saved)) return saved;
-  const browser = (navigator.language || "en").slice(0, 2);
-  return LANGUAGES.includes(browser) ? browser : "en";
-})();
+// Saved choice, otherwise English.
+let currentLang = LANGUAGES.includes(localStorage.getItem("lang")) ? localStorage.getItem("lang") : "en";
 
 // Look up a text and fill in {placeholders}. Falls back to English, then to the key.
 function t(key, params = {}) {
@@ -342,10 +391,31 @@ function t(key, params = {}) {
   return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? params[name] : match));
 }
 
-// Translate every element marked with data-i18n / data-i18n-placeholder.
+// A book title, author or member name in the current language ("Dune" → "Дюна").
+function tName(text) {
+  if (currentLang === "en") return text;
+  return CYRILLIC_NAMES[text] || text;
+}
+
+// "2026-12-31" → "31.12.2026" for RU and KY; English keeps the ISO date.
+function formatDate(iso) {
+  if (currentLang === "en") return iso;
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+// Translate every element marked with data-i18n, data-i18n-placeholder,
+// data-i18n-aria (aria-label) and data-name (book/person names).
 function applyTranslations() {
   document.documentElement.lang = currentLang;
   document.title = t("pageTitle");
+  document.querySelector('meta[name="description"]').content = t("metaDescription");
+  document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
+    node.setAttribute("aria-label", t(node.dataset.i18nAria));
+  });
+  document.querySelectorAll("[data-name]").forEach((node) => {
+    node.textContent = tName(node.dataset.name);
+  });
   document.querySelectorAll("[data-i18n]").forEach((node) => {
     node.textContent = t(node.dataset.i18n);
   });
