@@ -104,6 +104,44 @@ const LibraryLogic = (function () {
     return errors;
   }
 
+  // Registration form: name, email, password (at least 6 characters).
+  function validateRegistration(form) {
+    const errors = [];
+    const name = (form.name || "").trim();
+    const email = (form.email || "").trim().toLowerCase();
+    if (name.length < 2) errors.push("nameShort");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("emailInvalid");
+    if ((form.password || "").length < 6) errors.push("passwordShort");
+    return errors;
+  }
+
+  // ---------- Profile ----------
+
+  // Everything the profile page needs about one member:
+  //   reading  – active loans (with their book), soonest due first
+  //   history  – returned loans (with their book), latest first
+  //   overdueCount, favouriteAuthor (the author read most often)
+  function memberProfile(member, books, loans, today = todayISO()) {
+    const withBook = (loan) => ({ ...loan, book: books.find((b) => b.id === loan.book_id) });
+    const mine = loans.filter((l) => l.member_id === member.id).map(withBook);
+
+    const reading = mine.filter(isActive).sort((a, b) => a.due_date.localeCompare(b.due_date));
+    const history = mine.filter((l) => !isActive(l)).sort((a, b) => b.returned_at.localeCompare(a.returned_at));
+
+    const authorCount = {};
+    history.forEach((l) => {
+      if (l.book) authorCount[l.book.author] = (authorCount[l.book.author] || 0) + 1;
+    });
+    const favouriteAuthor = Object.keys(authorCount).sort((a, b) => authorCount[b] - authorCount[a])[0] || null;
+
+    return {
+      reading,
+      history,
+      overdueCount: reading.filter((l) => isOverdue(l, today)).length,
+      favouriteAuthor,
+    };
+  }
+
   // ---------- Covers ----------
 
   // "978-0-441-17271-9" → "9780441172719"
@@ -140,6 +178,8 @@ const LibraryLogic = (function () {
     canBorrow,
     validateBook,
     validateMember,
+    validateRegistration,
+    memberProfile,
     cleanIsbn,
     coverUrl,
     searchBooks,
