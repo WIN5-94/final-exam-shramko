@@ -219,14 +219,32 @@ function coverClass(book) {
   return `cover cover-${(book.id % 6) + 1}`;
 }
 
+// Animation: a number counts from its old value to the new one.
+function countTo(node, target) {
+  const start = Number(node.textContent) || 0;
+  if (start === target) return;
+  const duration = 900;
+  const t0 = performance.now();
+  node.classList.remove("bump");
+  void node.offsetWidth; // restart the CSS "bump" animation
+  node.classList.add("bump");
+  function step(now) {
+    const progress = Math.min((now - t0) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3); // ease-out
+    node.textContent = Math.round(start + (target - start) * eased);
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 // Live numbers in the stats strip.
 function renderStats() {
   const active = state.loans.filter(L.isActive);
   const overdue = active.filter((loan) => L.isOverdue(loan));
-  el.statBooks.textContent = state.books.length;
-  el.statMembers.textContent = state.members.length;
-  el.statActive.textContent = active.length;
-  el.statOverdue.textContent = overdue.length;
+  countTo(el.statBooks, state.books.length);
+  countTo(el.statMembers, state.members.length);
+  countTo(el.statActive, active.length);
+  countTo(el.statOverdue, overdue.length);
   el.statOverdue.closest(".stat").classList.toggle("has-overdue", overdue.length > 0);
 }
 

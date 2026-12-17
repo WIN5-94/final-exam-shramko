@@ -650,3 +650,13 @@ form .btn { margin-top: 1.25rem; }
 @keyframes pop      { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes pulseRed { 50% { box-shadow: 0 0 0 6px rgba(185, 28, 28, 0.18); } }
 @keyframes pulseDot { 50% { transform: scale(1.5); opacity: 0.6; } }
+
+/* ---------- Animation: stats count up and bump when they change ---------- */
+.stat strong { display: inline-block; }
+.stat strong.bump { animation: bump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.stat-icon { transition: transform 0.4s ease; }
+.stat:hover .stat-icon { transform: rotate(-12deg) scale(1.2); }
+.stat-overdue.has-overdue .stat-icon { animation: wiggle 2.4s ease-in-out infinite; }
+
+@keyframes bump   { 30% { transform: scale(1.35); color: var(--purple); } }
+@keyframes wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-14deg); } 90% { transform: rotate(14deg); } 95% { transform: rotate(-8deg); } }
