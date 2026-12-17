@@ -253,7 +253,8 @@ function renderLoans() {
       const book = findById(state.books, loan.book_id);
       const member = findById(state.members, loan.member_id);
       const overdue = L.isOverdue(loan, today);
-      const dueText = overdue ? `⚠ OVERDUE — was due ${loan.due_date}` : `Due ${loan.due_date}`;
+      const date = `<span class="nowrap">${loan.due_date}</span>`;
+      const dueText = overdue ? `⚠ OVERDUE — was due ${date}` : `Due ${date}`;
       return `
         <li class="${overdue ? "overdue" : ""}">
           <span class="item-main">
