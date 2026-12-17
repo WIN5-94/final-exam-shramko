@@ -497,10 +497,32 @@ el.loanList.addEventListener("click", (event) => {
   runAction(button, () => api.returnLoan(loan.id, L.todayISO()), t("returned", { title: book ? tName(book.title) : t("unknownBook") }));
 });
 
+// ---------- Animation: reveal blocks when they scroll into view ----------
+function setupScrollReveal() {
+  if (!("IntersectionObserver" in window)) return; // old browser: just show everything
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target); // animate only once
+      }
+    });
+  }, { threshold: 0.15 });
+
+  const selector = ".section-head, .stats .stat, .pills, .band-content, .band-art, .desk-grid .card, .footer-grid > div";
+  document.querySelectorAll(selector).forEach((node) => {
+    // neighbours appear one after another (--i is used for the delay in style.css)
+    node.style.setProperty("--i", Array.from(node.parentElement.children).indexOf(node));
+    node.classList.add("reveal");
+    observer.observe(node);
+  });
+}
+
 // ---------- 8. Start ----------
 
 function start() {
   applyTranslations();
+  setupScrollReveal();
   if (DEMO_MODE) {
     api = createDemoApi();
     el.modeBadge.hidden = false; // its text comes from data-i18n="demoMode"
