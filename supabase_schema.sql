@@ -15,11 +15,13 @@ create table if not exists public.books (
   year         int     check (year between 1800 and 2100),
   total_copies int     not null default 1 check (total_copies >= 1),
   isbn         text,   -- optional; used to show the cover from Open Library
+  description  text check (length(description) <= 1000), -- optional short summary
   created_at   timestamptz not null default now()
 );
 
 -- If the table was created by an older version of this script:
 alter table public.books add column if not exists isbn text;
+alter table public.books add column if not exists description text;
 
 -- Members: people who can borrow books.
 create table if not exists public.members (
@@ -109,6 +111,22 @@ from (values
   ('Project Hail Mary', '9780593135204')
 ) as v(title, isbn)
 where b.title = v.title and b.isbn is null;
+
+-- Short descriptions of the seed books (shown when a book is clicked).
+update public.books b set description = v.description
+from (values
+  ('Dune', 'On the desert planet Arrakis, young Paul Atreides is drawn into a struggle over the most valuable substance in the universe, the spice, and finds his own destiny among the desert people, the Fremen.'),
+  ('Foundation', 'Mathematician Hari Seldon predicts the fall of the Galactic Empire and thirty thousand years of dark ages. To shorten them, he creates the Foundation, a community of scientists at the edge of the galaxy.'),
+  ('Neuromancer', 'Case, a hacker who has lost the ability to enter the network, gets one last chance: a mysterious employer will cure him if he breaks into the best-protected artificial intelligence in cyberspace.'),
+  ('The Left Hand of Darkness', 'Genly Ai, an envoy from Earth, arrives on the icy planet Gethen, whose people have no fixed sex. To bring them into an alliance of worlds, he must first learn to trust and to understand.'),
+  ('Fahrenheit 451', 'In a future where books are forbidden, fireman Guy Montag burns them. Meeting a curious young neighbour makes him wonder what is hidden in the books he destroys.'),
+  ('The Martian', 'Astronaut Mark Watney is left alone on Mars after his crew believes he has died. With science, humour and very few potatoes, he has to survive until help can reach him.'),
+  ('Hyperion', 'Seven pilgrims travel to the distant world of Hyperion to meet a mysterious creature, the Shrike. On the way, each of them tells the story of why they came.'),
+  ('The Three-Body Problem', 'During China''s Cultural Revolution a secret project sends a signal into space, and someone answers. Decades later, scientist Wang Miao discovers what this contact means for humanity.'),
+  ('Solaris', 'Psychologist Kris Kelvin arrives at a research station above the ocean planet Solaris. The living ocean begins to create visitors from the scientists'' memories.'),
+  ('Project Hail Mary', 'Ryland Grace wakes up on a spaceship far from Earth with no memory of who he is. Slowly he realises he is humanity''s last hope to save the Sun, and he may not be alone.')
+) as v(title, description)
+where b.title = v.title and b.description is null;
 
 insert into public.members (name, email)
 select * from (values
