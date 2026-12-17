@@ -1,12 +1,16 @@
 // =============================================================
 // app.js — UI wiring for the Library Tracker.
 // Rules live in logic.js (LibraryLogic), texts in i18n.js (t()). This file only:
-//   1) talks to the database (Supabase, or demo data),
+//   1) talks to the database (Supabase, Cloudflare D1, or demo data),
 //   2) renders the page and its states (loading / empty / error / success),
 //   3) handles forms and buttons.
 // =============================================================
 
-// ---------- 1. Config: paste your Supabase project values here ----------
+// ---------- 1. Config ----------
+// Where the data lives is chosen automatically when the page starts:
+//   1) Supabase keys pasted below            → Supabase
+//   2) the site runs on Cloudflare Pages      → Cloudflare D1 (functions/api, binding "DB")
+//   3) otherwise (e.g. index.html opened from disk) → demo data in this browser
 // Supabase → Project Settings → API. Use ONLY the public "anon" key,
 // never the service_role key or a database password.
 const CONFIG = {
@@ -16,20 +20,73 @@ const CONFIG = {
 
 const L = LibraryLogic;
 
-// While the keys are placeholders, the app runs on local demo data.
-const DEMO_MODE =
-  CONFIG.SUPABASE_URL.startsWith("PASTE_") || CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE_");
+// The Supabase keys are filled in (not the placeholders).
+const SUPABASE_CONFIGURED =
+  !CONFIG.SUPABASE_URL.startsWith("PASTE_") && !CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE_");
 
-// ---------- 2. Data layer: the same functions for Supabase and demo ----------
+// ---------- 2. Data layer: the same functions for Supabase, Cloudflare and demo ----------
 // Data:     loadAll, addBook, addMember, addLoan, returnLoan
 // Accounts: currentEmail, signUp, signIn, signOut
 // An account is linked to a member by the same email address.
 
 // An error whose text is a translation key (shown to the user in their language).
-function userError(messageKey) {
+// params fill the {placeholders}, e.g. { name: "Alice Novak", max: 2 }.
+function userError(messageKey, params = {}) {
   const err = new Error(messageKey);
   err.messageKey = messageKey;
+  err.params = params;
   return err;
+}
+
+// Cloudflare: the page talks to our own server in functions/api/[[route]].js,
+// which stores everything in the D1 database. The login lives in an HttpOnly cookie.
+function createCloudflareApi() {
+  async function call(method, path, body) {
+    const response = await fetch(`/api/${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "same-origin",
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw userError(data.error || "errGeneric", data.params);
+    return data;
+  }
+
+  return {
+    loadAll: () => call("GET", "data"),
+    addBook: (book) => call("POST", "books", book),
+    addMember: (member) => call("POST", "members", member),
+    addLoan: (loan) => call("POST", "loans", loan),
+    returnLoan: (id, date) => call("PATCH", `loans/${id}`, { returned_at: date }),
+
+    async currentEmail() {
+      return (await call("GET", "auth/me")).email;
+    },
+    async signUp(form) {
+      await call("POST", "auth/register", form);
+      return { needsConfirmation: false };
+    },
+    async signIn(form) {
+      await call("POST", "auth/login", form);
+    },
+    async signOut() {
+      await call("POST", "auth/logout");
+    },
+  };
+}
+
+// Is the Cloudflare server there? "ok" | "noDatabase" | "dbNotReady" | null (no server: demo)
+async function checkCloudflare() {
+  if (!location.protocol.startsWith("http")) return null; // opened from disk
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" });
+    const data = await response.json();
+    if (response.ok && data.ok) return "ok";
+    return data.error === "noDatabase" || data.error === "dbNotReady" ? data.error : null;
+  } catch {
+    return null; // no /api here (another static host, or local preview)
+  }
 }
 
 function createSupabaseApi() {
@@ -362,7 +419,11 @@ async function runAction(button, action, successText) {
     return true;
   } catch (err) {
     console.error(err); // technical details for the developer
-    showMessage(t(err.messageKey || "errGeneric"), "error");
+    // names coming from the server are shown in the current language
+    const params = { ...err.params };
+    if (params.name) params.name = tName(params.name);
+    if (params.title) params.title = tName(params.title);
+    showMessage(t(err.messageKey || "errGeneric", params), "error");
     return false;
   } finally {
     button.disabled = false;
@@ -925,20 +986,31 @@ function setupScrollReveal() {
 
 // ---------- 8. Start ----------
 
-function start() {
+// Shows the error state with a translated hint (e.g. "the database is not connected").
+function showStartError(messageKey) {
+  el.loading.hidden = true;
+  el.errorText.dataset.i18n = messageKey; // translated by applyTranslations()
+  applyTranslations();
+  el.error.hidden = false;
+}
+
+async function start() {
   applyTranslations();
   setupScrollReveal();
-  if (DEMO_MODE) {
-    api = createDemoApi();
-    el.modeBadge.hidden = false; // its text comes from data-i18n="demoMode"
-  } else if (!window.supabase) {
-    el.loading.hidden = true;
-    el.errorText.dataset.i18n = "supabaseMissing"; // translated by applyTranslations()
-    applyTranslations();
-    el.error.hidden = false;
-    return;
-  } else {
+
+  if (SUPABASE_CONFIGURED) {
+    if (!window.supabase) return showStartError("supabaseMissing");
     api = createSupabaseApi();
+  } else {
+    const cloudflare = await checkCloudflare();
+    if (cloudflare === "ok") {
+      api = createCloudflareApi();
+    } else if (cloudflare) {
+      return showStartError(cloudflare); // "noDatabase" or "dbNotReady"
+    } else {
+      api = createDemoApi();
+      el.modeBadge.hidden = false; // its text comes from data-i18n="demoMode"
+    }
   }
   loadApp();
 }
