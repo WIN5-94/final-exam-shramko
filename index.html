@@ -5,137 +5,256 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Library Tracker for a school sci-fi library: books, members and loans.">
   <title>Library Tracker — Sci-Fi School Library</title>
+  <!-- Fonts: Playfair Display (headings) + Manrope (text); both support Cyrillic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- Text in elements with data-i18n="key" is replaced by i18n.js in the chosen language -->
-  <header class="site-header">
-    <div class="container header-row">
-      <div>
-        <h1 data-i18n="appName">📚 Library Tracker</h1>
-        <p class="tagline" data-i18n="tagline">Science fiction school library — books, members &amp; loans</p>
-        <p id="mode-badge" class="mode-badge" data-i18n="demoMode" hidden>Demo mode</p>
-      </div>
 
-      <!-- Language switcher -->
+  <!-- ===== Navigation ===== -->
+  <header class="site-nav">
+    <div class="container nav-row">
+      <a href="#top" class="logo"><span class="logo-star" aria-hidden="true">✦</span> Library Tracker</a>
+
+      <nav aria-label="Sections" class="nav-links">
+        <a href="#books" data-i18n="navBooks">Books</a>
+        <a href="#loans" data-i18n="navLoans">Loans</a>
+        <a href="#members" data-i18n="navMembers">Members</a>
+      </nav>
+
       <div class="lang-switch" role="group" aria-labelledby="lang-label">
-        <span id="lang-label" class="lang-label" data-i18n="language">Language</span>
+        <span id="lang-label" class="visually-hidden" data-i18n="language">Language</span>
         <button type="button" class="lang-btn" data-lang="en" aria-pressed="true" lang="en">EN</button>
         <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false" lang="ru">RU</button>
         <button type="button" class="lang-btn" data-lang="ky" aria-pressed="false" lang="ky">KY</button>
       </div>
+
+      <a href="#borrow" class="btn btn-dark nav-cta" data-i18n="borrowTitle">Borrow a book</a>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Global messages: success / error (screen readers announce changes) -->
-    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+  <!-- ===== Hero ===== -->
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow eyebrow-line" data-i18n="heroEyebrow">School library · Science fiction</p>
+        <h1 class="display" data-i18n="heroTitle">Stories from other worlds.</h1>
+        <span class="short-rule" aria-hidden="true"></span>
+        <p class="lead" data-i18n="heroText">Borrow sci-fi classics and new favourites.</p>
+        <a href="#books" class="btn btn-dark"><span data-i18n="heroCta">Browse books</span> <span aria-hidden="true">→</span></a>
+        <p id="mode-badge" class="mode-badge" data-i18n="demoMode" hidden>Demo mode</p>
+      </div>
 
-    <!-- Loading state -->
-    <section id="loading-state" class="state-box" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <p data-i18n="loading">Loading the library…</p>
-    </section>
+      <!-- Decorative art: iridescent glow + three book covers (no images needed) -->
+      <div class="hero-art" aria-hidden="true">
+        <div class="orb"></div>
+        <div class="hero-book hero-book-1 cover cover-3"><span>Dune</span><small>Frank Herbert</small></div>
+        <div class="hero-book hero-book-2 cover cover-1"><span>Solaris</span><small>Stanisław Lem</small></div>
+        <div class="hero-book hero-book-3 cover cover-5"><span>Foundation</span><small>Isaac Asimov</small></div>
+        <span class="sparkle sparkle-1">✦</span>
+        <span class="sparkle sparkle-2">✧</span>
+        <span class="sparkle sparkle-3">✦</span>
+      </div>
+    </div>
+  </section>
 
-    <!-- Error state (when data cannot be loaded) -->
-    <section id="error-state" class="state-box state-error" role="alert" hidden>
-      <p><strong data-i18n="loadError">Could not load the library.</strong></p>
-      <p id="error-text"></p>
-      <button type="button" id="retry-btn" class="btn" data-i18n="retry">Try again</button>
-    </section>
+  <main>
+    <div class="container">
+      <!-- Global messages: success / error (screen readers announce changes) -->
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+      <!-- Loading state -->
+      <section id="loading-state" class="state-box" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p data-i18n="loading">Loading the library…</p>
+      </section>
+
+      <!-- Error state (when data cannot be loaded) -->
+      <section id="error-state" class="state-box state-error" role="alert" hidden>
+        <p><strong data-i18n="loadError">Could not load the library.</strong></p>
+        <p id="error-text"></p>
+        <button type="button" id="retry-btn" class="btn btn-dark" data-i18n="retry">Try again</button>
+      </section>
+    </div>
 
     <!-- Main content (shown after loading) -->
-    <div id="app-content" class="layout" hidden>
+    <div id="app-content" hidden>
 
-      <!-- ===== Borrow a book ===== -->
-      <section class="card" aria-labelledby="borrow-title">
-        <h2 id="borrow-title" data-i18n="borrowTitle">Borrow a book</h2>
-        <p class="hint" data-i18n="borrowHint">Max 2 active loans per member · due in 14 days</p>
-        <form id="borrow-form" novalidate>
-          <label for="borrow-member" data-i18n="member">Member</label>
-          <select id="borrow-member" name="member" required></select>
+      <!-- ===== Stats strip (numbers are filled in by app.js) ===== -->
+      <section class="stats" aria-label="Library in numbers">
+        <div class="container stats-row">
+          <div class="stat">
+            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/></svg>
+            <p><strong id="stat-books">0</strong><span data-i18n="statBooks">Books</span></p>
+          </div>
+          <div class="stat">
+            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+            <p><strong id="stat-members">0</strong><span data-i18n="statMembers">Members</span></p>
+          </div>
+          <div class="stat">
+            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+            <p><strong id="stat-active">0</strong><span data-i18n="statActive">Active loans</span></p>
+          </div>
+          <div class="stat stat-overdue">
+            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <p><strong id="stat-overdue">0</strong><span data-i18n="statOverdue">Overdue</span></p>
+          </div>
+        </div>
+      </section>
 
-          <label for="borrow-book" data-i18n="book">Book</label>
-          <select id="borrow-book" name="book" required></select>
+      <!-- ===== Books catalog ===== -->
+      <section class="section" id="books" aria-labelledby="books-title">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow eyebrow-line" data-i18n="catalogEyebrow">Catalog</p>
+              <h2 id="books-title" class="section-title" data-i18n="booksTitle">Books &amp; Stories</h2>
+            </div>
+            <div class="search-box">
+              <label for="search" data-i18n="searchLabel">Search by title or author</label>
+              <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="e.g. Dune or Asimov" autocomplete="off">
+            </div>
+          </div>
 
-          <p id="borrow-preview" class="hint"></p>
-          <button type="submit" class="btn" data-i18n="borrowBtn">Borrow</button>
-        </form>
+          <div class="pills" role="group" aria-labelledby="books-title">
+            <button type="button" class="pill-btn" data-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+            <button type="button" class="pill-btn" data-filter="available" aria-pressed="false" data-i18n="filterAvailable">Available</button>
+            <button type="button" class="pill-btn" data-filter="out" aria-pressed="false" data-i18n="filterOut">All borrowed</button>
+          </div>
+
+          <ul id="book-list" class="book-grid"></ul>
+          <p id="books-empty" class="empty" hidden>No books found.</p>
+        </div>
       </section>
 
       <!-- ===== Active loans ===== -->
-      <section class="card card-wide" aria-labelledby="loans-title">
-        <h2 id="loans-title" data-i18n="loansTitle">Active loans</h2>
-        <p class="hint">
-          <span class="legend-overdue" data-i18n="legendRed">Red</span>
-          <span data-i18n="legendOverdue">= overdue</span>
-        </p>
-        <ul id="loan-list" class="item-list"></ul>
-        <p id="loans-empty" class="empty" data-i18n="loansEmpty" hidden>No active loans.</p>
-      </section>
-
-      <!-- ===== Books ===== -->
-      <section class="card card-wide" aria-labelledby="books-title">
-        <h2 id="books-title" data-i18n="booksTitle">Books</h2>
-        <label for="search" data-i18n="searchLabel">Search by title or author</label>
-        <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" placeholder="e.g. Dune or Asimov" autocomplete="off">
-        <ul id="book-list" class="item-list"></ul>
-        <p id="books-empty" class="empty" hidden>No books found.</p>
-      </section>
-
-      <!-- ===== Add a book ===== -->
-      <section class="card" aria-labelledby="add-book-title">
-        <h2 id="add-book-title" data-i18n="addBookTitle">Add a book</h2>
-        <form id="book-form" novalidate>
-          <label for="book-title" data-i18n="fieldTitle">Title</label>
-          <input type="text" id="book-title" name="title" required maxlength="200">
-
-          <label for="book-author" data-i18n="fieldAuthor">Author</label>
-          <input type="text" id="book-author" name="author" required>
-
-          <div class="row">
+      <section class="section section-soft" id="loans" aria-labelledby="loans-title">
+        <div class="container">
+          <div class="section-head">
             <div>
-              <label for="book-year" data-i18n="fieldYear">Year</label>
-              <input type="number" id="book-year" name="year" min="1800" step="1">
+              <p class="eyebrow eyebrow-line" data-i18n="loansEyebrow">Right now</p>
+              <h2 id="loans-title" class="section-title" data-i18n="loansTitle">Active loans</h2>
+            </div>
+            <p class="legend">
+              <span class="legend-dot" aria-hidden="true"></span>
+              <span class="legend-overdue" data-i18n="legendRed">Red</span>
+              <span data-i18n="legendOverdue">= overdue</span>
+            </p>
+          </div>
+          <ul id="loan-list" class="loan-list"></ul>
+          <p id="loans-empty" class="empty" data-i18n="loansEmpty" hidden>No active loans.</p>
+        </div>
+      </section>
+
+      <!-- ===== Borrow band (gradient, like a newsletter block) ===== -->
+      <section class="band" id="borrow" aria-labelledby="borrow-title">
+        <div class="band-art" aria-hidden="true">
+          <div class="band-book cover cover-2"></div>
+          <div class="band-book cover cover-4"></div>
+          <div class="band-book cover cover-6"></div>
+        </div>
+        <div class="band-content">
+          <p class="eyebrow" data-i18n="borrowEyebrow">Take a book home</p>
+          <h2 id="borrow-title" class="display display-band" data-i18n="borrowTitle">Borrow a book</h2>
+          <form id="borrow-form" class="borrow-form" novalidate>
+            <div>
+              <label for="borrow-member" data-i18n="member">Member</label>
+              <select id="borrow-member" name="member" required></select>
             </div>
             <div>
-              <label for="book-copies" data-i18n="fieldCopies">Copies</label>
-              <input type="number" id="book-copies" name="total_copies" min="1" max="50" step="1" value="1" required>
+              <label for="borrow-book" data-i18n="book">Book</label>
+              <select id="borrow-book" name="book" required></select>
+            </div>
+            <button type="submit" class="btn btn-dark" data-i18n="borrowBtn">Borrow</button>
+          </form>
+          <p id="borrow-preview" class="band-note"></p>
+          <p class="band-note">♡ <span data-i18n="borrowHint">Max 2 active loans per member · due in 14 days</span></p>
+        </div>
+      </section>
+
+      <!-- ===== Library desk: add a book, members ===== -->
+      <section class="section" id="members" aria-labelledby="manage-title">
+        <div class="container">
+          <p class="eyebrow eyebrow-line" data-i18n="manageEyebrow">Library desk</p>
+          <h2 id="manage-title" class="section-title" data-i18n="manageTitle">Add &amp; manage</h2>
+
+          <div class="desk-grid">
+            <div class="card" aria-labelledby="add-book-title" role="region">
+              <h3 id="add-book-title" data-i18n="addBookTitle">Add a book</h3>
+              <form id="book-form" novalidate>
+                <label for="book-title" data-i18n="fieldTitle">Title</label>
+                <input type="text" id="book-title" name="title" required maxlength="200">
+
+                <label for="book-author" data-i18n="fieldAuthor">Author</label>
+                <input type="text" id="book-author" name="author" required>
+
+                <div class="row">
+                  <div>
+                    <label for="book-year" data-i18n="fieldYear">Year</label>
+                    <input type="number" id="book-year" name="year" min="1800" step="1">
+                  </div>
+                  <div>
+                    <label for="book-copies" data-i18n="fieldCopies">Copies</label>
+                    <input type="number" id="book-copies" name="total_copies" min="1" max="50" step="1" value="1" required>
+                  </div>
+                </div>
+                <ul class="form-errors" aria-live="polite"></ul>
+                <button type="submit" class="btn btn-dark" data-i18n="addBookBtn">Add book</button>
+              </form>
+            </div>
+
+            <div class="card" aria-labelledby="members-title" role="region">
+              <h3 id="members-title" data-i18n="membersTitle">Members</h3>
+              <ul id="member-list" class="member-list"></ul>
+              <p id="members-empty" class="empty" data-i18n="membersEmpty" hidden>No members yet.</p>
+
+              <h4 data-i18n="addMemberTitle">Add a member</h4>
+              <form id="member-form" novalidate>
+                <label for="member-name" data-i18n="fieldName">Name</label>
+                <input type="text" id="member-name" name="name" required autocomplete="name">
+
+                <label for="member-email" data-i18n="fieldEmail">Email</label>
+                <input type="email" id="member-email" name="email" required autocomplete="email">
+
+                <ul class="form-errors" aria-live="polite"></ul>
+                <button type="submit" class="btn btn-dark" data-i18n="addMemberBtn">Add member</button>
+              </form>
             </div>
           </div>
-          <ul class="form-errors" aria-live="polite"></ul>
-          <button type="submit" class="btn" data-i18n="addBookBtn">Add book</button>
-        </form>
-      </section>
-
-      <!-- ===== Members ===== -->
-      <section class="card" aria-labelledby="members-title">
-        <h2 id="members-title" data-i18n="membersTitle">Members</h2>
-        <ul id="member-list" class="item-list"></ul>
-        <p id="members-empty" class="empty" data-i18n="membersEmpty" hidden>No members yet.</p>
-
-        <h3 data-i18n="addMemberTitle">Add a member</h3>
-        <form id="member-form" novalidate>
-          <label for="member-name" data-i18n="fieldName">Name</label>
-          <input type="text" id="member-name" name="name" required autocomplete="name">
-
-          <label for="member-email" data-i18n="fieldEmail">Email</label>
-          <input type="email" id="member-email" name="email" required autocomplete="email">
-
-          <ul class="form-errors" aria-live="polite"></ul>
-          <button type="submit" class="btn" data-i18n="addMemberBtn">Add member</button>
-        </form>
+        </div>
       </section>
     </div>
   </main>
 
+  <!-- ===== Footer ===== -->
   <footer class="site-footer">
-    <div class="container">
-      <p>
-        <span data-i18n="madeBy">Made by</span> <strong>Zlata Shramko</strong> ·
-        <span data-i18n="exam">Final Exam Part 2</span> ·
-        <a href="tests.html" data-i18n="runTests">Run self-tests</a>
-      </p>
+    <div class="container footer-grid">
+      <div>
+        <a href="#top" class="logo"><span class="logo-star" aria-hidden="true">✦</span> Library Tracker</a>
+        <p class="eyebrow" data-i18n="footerTagline">Science fiction school library</p>
+      </div>
+      <div>
+        <h2 class="footer-title" data-i18n="footerExplore">Explore</h2>
+        <ul class="footer-links">
+          <li><a href="#books" data-i18n="navBooks">Books</a></li>
+          <li><a href="#loans" data-i18n="navLoans">Loans</a></li>
+          <li><a href="#borrow" data-i18n="borrowTitle">Borrow a book</a></li>
+          <li><a href="#members" data-i18n="navMembers">Members</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" data-i18n="footerProject">Project</h2>
+        <ul class="footer-links">
+          <li><a href="tests.html" data-i18n="runTests">Run self-tests</a></li>
+          <li><span data-i18n="exam">Final Exam Part 2</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 · <span data-i18n="madeBy">Made by</span> <strong>Zlata Shramko</strong></p>
     </div>
   </footer>
 
