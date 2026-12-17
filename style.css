@@ -617,8 +617,8 @@ form .btn { margin-top: 1.25rem; }
 /* ---------- Animation: cards and lists ---------- */
 
 /* Cards and rows appear one after another (--i = position, set in app.js) */
-.book-card { animation: cardIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-.loan { animation: slideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.book-card { animation: cardIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.loan { animation: slideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
 .member-list li { animation: fadeUp 0.5s ease both; animation-delay: calc(var(--i, 0) * 60ms); }
 
 /* Hover: card lifts and tilts, a light sweeps over the cover, the ring spins */
@@ -638,7 +638,7 @@ form .btn { margin-top: 1.25rem; }
 .count { animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 
 /* Overdue loan: soft red pulse so it is noticed */
-.loan.overdue { animation: slideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both, pulseRed 2s ease-in-out 0.6s infinite; }
+.loan.overdue { animation: slideIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards, pulseRed 2s ease-in-out 0.6s infinite; }
 .legend-dot { animation: pulseDot 1.6s ease-in-out infinite; }
 
 /* Loan rows: the coloured spine grows on hover */
