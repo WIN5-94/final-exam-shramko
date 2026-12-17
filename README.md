@@ -45,6 +45,8 @@ the reading history and the favourite author (`memberProfile()` in `logic.js`).
 | `app.js` | UI: rendering, forms, search, borrow/return, Supabase connection |
 | `tests.html` | Opens in the browser and runs 5 unit tests on `logic.js` |
 | `supabase_schema.sql` | Tables, Row Level Security, `anon` policies and sci-fi seed data |
+| `d1_schema.sql` | The same tables for Cloudflare D1 (SQLite) + `users` and `sessions` for accounts |
+| `functions/api/[[route]].js` | Cloudflare Pages Functions server: `/api/...` for data, borrowing rules and accounts |
 
 ## How to test
 
@@ -60,6 +62,32 @@ the reading history and the favourite author (`memberProfile()` in `logic.js`).
      → the profile shows Alice's 2 current books and 3 books she has already read.
    - In demo mode the data and accounts are kept in this browser (`localStorage`); passwords are stored
      only as SHA-256 hashes. Clear the site data to start again.
+
+## Where the data lives
+
+`app.js` chooses automatically when the page starts:
+
+1. **Supabase** — if `SUPABASE_URL` / `SUPABASE_ANON_KEY` are filled in.
+2. **Cloudflare D1** — if the site runs on Cloudflare Pages and `/api/health` answers.
+3. **Demo** — otherwise (e.g. `index.html` opened from disk): data in this browser only.
+
+## How to deploy on Cloudflare (site + D1 database)
+
+1. **Create the database:** Cloudflare dashboard → **Storage & Databases → D1 SQL Database → Create** →
+   name `library` → Create.
+2. **Create the tables:** open the database → **Console** → paste all of `d1_schema.sql` → **Execute**.
+   Check in **Tables**: `books` has 10 rows.
+3. **Create the site:** **Workers & Pages → Create → Pages → Import an existing Git repository** →
+   choose this repository → Framework preset **None**, build command and output directory **empty** →
+   **Save and Deploy**.
+4. **Connect the database to the site:** the Pages project → **Settings → Bindings → Add → D1 database** →
+   Variable name **`DB`** (exactly), database **`library`** → Save.
+5. **Redeploy** so the binding is used: **Deployments** → the latest one → **⋯ → Retry deployment**.
+6. Open `https://<project>.pages.dev` — no "Demo mode" badge; sign up, reload, the account is still there.
+
+Passwords are stored only as PBKDF2-SHA-256 hashes with a random salt; the login is an HttpOnly,
+Secure session cookie. The server checks the rules again (max 2 active loans, a free copy needed,
+due date +14 days), so they cannot be skipped by changing the page.
 
 ## How to connect Supabase
 
