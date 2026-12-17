@@ -763,3 +763,171 @@ input:focus, select:focus { box-shadow: 0 0 0 4px rgba(196, 181, 253, 0.45); }
   border-radius: inherit;
 }
 .hero-book::before, .hero-book::after { z-index: 2; }
+
+/* =============================================================
+   Accounts: nav chip, log in / sign up window, profile page
+   ============================================================= */
+
+.nav-row { flex-wrap: wrap; row-gap: 0.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+
+/* Avatar with initials on an iridescent, slowly flowing background */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-family: var(--font-serif);
+  color: var(--plum);
+  background: var(--iridescent);
+  background-size: 300% 300%;
+  animation: flow 8s ease-in-out infinite;
+}
+.avatar-sm { width: 2rem; height: 2rem; font-size: 0.85rem; }
+.avatar-lg { position: relative; width: 7rem; height: 7rem; font-size: 2.6rem; box-shadow: 0 12px 30px rgba(168, 85, 247, 0.35); }
+.avatar-lg::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 2px dashed var(--purple);
+  border-radius: 50%;
+  opacity: 0.5;
+  animation: spinStar 14s linear infinite;
+}
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.85rem 0.25rem 0.25rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--plum);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--lavender);
+  border-radius: 999px;
+  animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  transition: box-shadow 0.3s, transform 0.3s;
+}
+.profile-chip:hover { transform: translateY(-2px); box-shadow: var(--shadow); color: var(--plum); }
+
+/* ---------- Log in / Sign up window ---------- */
+.auth-dialog {
+  width: min(92vw, 440px);
+  padding: 2.25rem 1.75rem 1.75rem;
+  border: none;
+  border-radius: 20px;
+  color: var(--text);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--iridescent) border-box;
+  border-top: 6px solid transparent;
+  box-shadow: 0 30px 80px rgba(46, 16, 101, 0.35);
+}
+.auth-dialog[open] { animation: dialogIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.auth-dialog::backdrop { background: rgba(46, 16, 101, 0.45); backdrop-filter: blur(4px); animation: fadeIn 0.3s ease; }
+
+.dialog-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--plum);
+  background: var(--lavender-soft);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.3s, background 0.3s;
+}
+.dialog-close:hover { transform: rotate(90deg); background: var(--pink); }
+
+.auth-tabs { display: flex; gap: 0.25rem; padding: 0.25rem; background: var(--lavender-soft); border-radius: 999px; }
+.tab-btn {
+  flex: 1;
+  padding: 0.6rem;
+  font: 700 0.75rem var(--font-sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--purple-dark);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.tab-btn[aria-pressed="true"] { background: var(--surface); box-shadow: 0 4px 12px rgba(76, 29, 149, 0.15); }
+
+.display-dialog { font-size: 2.2rem; margin: 1.25rem 0 0.25rem; }
+.auth-dialog form { animation: fadeUp 0.45s ease both; }
+.btn-wide { width: 100%; }
+.hint-small { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- Profile page ---------- */
+.profile {
+  background:
+    radial-gradient(circle at 10% 20%, rgba(240, 171, 252, 0.35), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(196, 181, 253, 0.4), transparent 45%),
+    var(--bg);
+}
+.profile-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  padding: 2rem 1.5rem;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--lavender);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  animation: fadeUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.profile-info .eyebrow-line { justify-content: center; }
+.profile-meta { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.profile-fav { margin: 0.35rem 0 0; color: var(--purple-dark); font-weight: 600; }
+.profile-fav:empty { display: none; }
+
+.profile-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.75rem; }
+.profile-stats p { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.profile-stats strong { font-family: var(--font-serif); font-weight: 400; font-size: 2.2rem; line-height: 1; color: var(--plum); }
+.profile-stats span { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.profile-overdue.has-overdue strong { color: var(--danger); }
+.profile-stats strong.bump { animation: bump 0.9s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+.shelf-title { font-family: var(--font-serif); font-weight: 400; font-size: 1.7rem; color: var(--plum); margin: 2.75rem 0 1.25rem; }
+
+.shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 1.5rem 1.25rem;
+}
+.shelf-item { perspective: 700px; animation: cardIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+.shelf-cover {
+  aspect-ratio: 2 / 3;
+  border-radius: 4px 10px 10px 4px;
+  box-shadow: 0 12px 24px rgba(46, 16, 101, 0.25);
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.6s;
+}
+.shelf-item:hover .shelf-cover { transform: rotateY(-22deg) translateY(-6px); box-shadow: 18px 18px 30px rgba(46, 16, 101, 0.3); }
+.shelf-fallback { display: block; padding: 0.75rem; font-family: var(--font-serif); font-size: 1rem; line-height: 1.15; }
+.shelf-cover .cover-img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.shelf-cover::before, .shelf-cover::after { z-index: 2; }
+.shelf-name { margin: 0.7rem 0 0.1rem; font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.2; color: var(--plum); overflow-wrap: anywhere; }
+.shelf-date { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.shelf-item.overdue .shelf-cover { outline: 3px solid var(--danger); outline-offset: 3px; animation: pulseRed 2s ease-in-out infinite; }
+.shelf-item.overdue .shelf-date { color: var(--danger); font-weight: 700; }
+
+@media (min-width: 900px) {
+  .profile-card { grid-template-columns: auto 1fr auto auto; justify-items: start; text-align: left; padding: 2rem 2.5rem; gap: 2rem; align-items: center; }
+  .profile-info .eyebrow-line { justify-content: flex-start; }
+}
+
+@keyframes dialogIn { from { opacity: 0; transform: translateY(40px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn   { from { opacity: 0; } to { opacity: 1; } }
