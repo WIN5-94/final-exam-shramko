@@ -246,6 +246,9 @@
                 <label for="book-isbn" data-i18n="fieldIsbn">ISBN (optional, for the cover)</label>
                 <input type="text" id="book-isbn" name="isbn" inputmode="numeric" maxlength="20" placeholder="978…">
 
+                <label for="book-description" data-i18n="fieldDescription">Description (optional)</label>
+                <textarea id="book-description" name="description" rows="3" maxlength="1000"></textarea>
+
                 <ul class="form-errors" aria-live="polite"></ul>
                 <button type="submit" class="btn btn-dark" data-i18n="addBookBtn">Add book</button>
               </form>
@@ -273,6 +276,23 @@
       </section>
     </div>
   </main>
+
+  <!-- ===== Book details window (filled in by app.js) ===== -->
+  <dialog id="book-dialog" class="book-dialog" aria-labelledby="book-dialog-title">
+    <button type="button" id="book-dialog-close" class="dialog-close" aria-label="Close" data-i18n-aria="close">×</button>
+    <div class="book-detail">
+      <div id="book-dialog-cover" class="detail-cover" aria-hidden="true"></div>
+      <div class="detail-text">
+        <p id="book-dialog-author" class="eyebrow"></p>
+        <h2 id="book-dialog-title" class="display display-dialog"></h2>
+        <p id="book-dialog-meta" class="detail-meta"></p>
+        <h3 class="detail-subtitle" data-i18n="aboutBook">About the book</h3>
+        <p id="book-dialog-description" class="detail-description"></p>
+        <ul id="book-dialog-facts" class="detail-facts"></ul>
+        <button type="button" id="book-dialog-borrow" class="btn btn-dark" data-i18n="borrowThis">Borrow this book</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- ===== Log in / Sign up window ===== -->
   <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
