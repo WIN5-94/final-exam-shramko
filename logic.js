@@ -88,6 +88,8 @@ const LibraryLogic = (function () {
     // ISBN is optional; if given it must be 10 or 13 characters (dashes and spaces ignored).
     const isbn = cleanIsbn(book.isbn);
     if (isbn && !/^(\d{9}[\dX]|\d{13})$/.test(isbn)) errors.push("isbnInvalid");
+
+    if ((book.description || "").length > 1000) errors.push("descriptionTooLong");
     return errors;
   }
 
@@ -142,6 +144,19 @@ const LibraryLogic = (function () {
     };
   }
 
+  // Facts for the book details window:
+  //   free – free copies now, timesBorrowed – all loans ever,
+  //   nextReturn – earliest due date of an active loan (useful when no copy is free)
+  function bookInfo(book, loans) {
+    const ofBook = loans.filter((l) => l.book_id === book.id);
+    const activeDue = ofBook.filter(isActive).map((l) => l.due_date).sort();
+    return {
+      free: countFreeCopies(book, loans),
+      timesBorrowed: ofBook.length,
+      nextReturn: activeDue[0] || null,
+    };
+  }
+
   // ---------- Covers ----------
 
   // "978-0-441-17271-9" → "9780441172719"
@@ -180,6 +195,7 @@ const LibraryLogic = (function () {
     validateMember,
     validateRegistration,
     memberProfile,
+    bookInfo,
     cleanIsbn,
     coverUrl,
     searchBooks,
