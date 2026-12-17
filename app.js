@@ -124,7 +124,7 @@ function createDemoApi() {
 
 // ---------- 3. State & element references ----------
 
-const state = { books: [], members: [], loans: [], search: "" };
+const state = { books: [], members: [], loans: [], search: "", filter: "all" };
 let api = null;
 
 const $ = (id) => document.getElementById(id);
@@ -149,6 +149,10 @@ const el = {
   borrowPreview: $("borrow-preview"),
   bookForm: $("book-form"),
   memberForm: $("member-form"),
+  statBooks: $("stat-books"),
+  statMembers: $("stat-members"),
+  statActive: $("stat-active"),
+  statOverdue: $("stat-overdue"),
 };
 
 // ---------- 4. Small helpers ----------
@@ -208,25 +212,56 @@ async function runAction(button, action, successText) {
 
 // ---------- 5. Rendering ----------
 
+// Each book gets one of 6 pastel cover gradients (cover-1 … cover-6 in style.css).
+function coverClass(book) {
+  return `cover cover-${(book.id % 6) + 1}`;
+}
+
+// Live numbers in the stats strip.
+function renderStats() {
+  const active = state.loans.filter(L.isActive);
+  const overdue = active.filter((loan) => L.isOverdue(loan));
+  el.statBooks.textContent = state.books.length;
+  el.statMembers.textContent = state.members.length;
+  el.statActive.textContent = active.length;
+  el.statOverdue.textContent = overdue.length;
+  el.statOverdue.closest(".stat").classList.toggle("has-overdue", overdue.length > 0);
+}
+
 function renderBooks() {
-  const books = L.searchBooks(state.books, state.search);
+  // 1) search by title/author (logic.js), 2) filter pills: all / available / out
+  const books = L.searchBooks(state.books, state.search).filter((book) => {
+    const free = L.countFreeCopies(book, state.loans);
+    if (state.filter === "available") return free > 0;
+    if (state.filter === "out") return free === 0;
+    return true;
+  });
+
   el.booksEmpty.hidden = books.length > 0;
-  el.booksEmpty.textContent = state.books.length === 0
-    ? t("noBooksYet")
-    : t("noBooksMatch", { q: state.search });
+  if (state.books.length === 0) el.booksEmpty.textContent = t("noBooksYet");
+  else if (state.search.trim()) el.booksEmpty.textContent = t("noBooksMatch", { q: state.search });
+  else el.booksEmpty.textContent = t("noBooksFilter");
 
   el.bookList.innerHTML = books
     .map((book) => {
       const free = L.countFreeCopies(book, state.loans);
-      const pillClass = free === 0 ? "pill pill-none" : "pill";
-      const pillText = free === 0 ? t("noFree") : t("freeOf", { free, total: book.total_copies });
+      const badge = free === 0
+        ? `<span class="badge badge-none">${t("noFree")}</span>`
+        : `<span class="badge">${t("freeOf", { free, total: book.total_copies })}</span>`;
       return `
-        <li>
-          <span class="item-main">
-            <span class="item-title">${escapeHtml(book.title)}</span>
-            <span class="item-sub">${escapeHtml(book.author)}${book.year ? " · " + book.year : ""}</span>
-          </span>
-          <span class="${pillClass}">${pillText}</span>
+        <li class="book-card">
+          <div class="book-cover ${coverClass(book)}" aria-hidden="true">
+            ${badge}
+            <span class="book-cover-title">${escapeHtml(book.title)}</span>
+          </div>
+          <div class="book-body">
+            <p class="eyebrow">${escapeHtml(book.author)}</p>
+            <h3>${escapeHtml(book.title)}</h3>
+            <p class="book-meta">${book.year ? book.year + " · " : ""}${free === 0 ? t("noFree") : t("freeOf", { free, total: book.total_copies })}</p>
+            <button type="button" class="link-btn" data-borrow-book="${book.id}" ${free === 0 ? "disabled" : ""}>
+              ${t("borrowBtn")} <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </li>`;
     })
     .join("");
@@ -237,14 +272,14 @@ function renderMembers() {
   el.memberList.innerHTML = state.members
     .map((member) => {
       const active = L.countActiveLoans(state.loans, member.id);
-      const pillClass = active >= L.MAX_ACTIVE_LOANS ? "pill pill-full" : "pill";
+      const countClass = active >= L.MAX_ACTIVE_LOANS ? "count count-full" : "count";
       return `
         <li>
-          <span class="item-main">
-            <span class="item-title">${escapeHtml(member.name)}</span>
-            <span class="item-sub">${escapeHtml(member.email)}</span>
+          <span>
+            <span class="member-name">${escapeHtml(member.name)}</span>
+            <span class="member-email">${escapeHtml(member.email)}</span>
           </span>
-          <span class="${pillClass}">${t("loansCount", { n: active, max: L.MAX_ACTIVE_LOANS })}</span>
+          <span class="${countClass}">${t("loansCount", { n: active, max: L.MAX_ACTIVE_LOANS })}</span>
         </li>`;
     })
     .join("");
@@ -263,12 +298,13 @@ function renderLoans() {
       const date = `<span class="nowrap">${loan.due_date}</span>`;
       const dueText = t(overdue ? "overdue" : "due", { date });
       return `
-        <li class="${overdue ? "overdue" : ""}">
-          <span class="item-main">
-            <span class="item-title">${escapeHtml(book ? book.title : t("unknownBook"))}</span>
-            <span class="item-sub">${escapeHtml(member ? member.name : t("unknownMember"))} · ${dueText}</span>
+        <li class="loan ${overdue ? "overdue" : ""}">
+          <span class="loan-spine ${book ? coverClass(book) : "cover cover-1"}" aria-hidden="true"></span>
+          <span class="loan-main">
+            <span class="loan-title">${escapeHtml(book ? book.title : t("unknownBook"))}</span>
+            <span class="loan-sub">${escapeHtml(member ? member.name : t("unknownMember"))} · ${dueText}</span>
           </span>
-          <button type="button" class="btn btn-small" data-return-id="${loan.id}">${t("returnBtn")}</button>
+          <button type="button" class="btn btn-outline btn-small" data-return-id="${loan.id}">${t("returnBtn")}</button>
         </li>`;
     })
     .join("");
@@ -316,6 +352,7 @@ function updateBorrowPreview() {
 }
 
 function renderAll() {
+  renderStats();
   renderBooks();
   renderMembers();
   renderLoans();
@@ -358,6 +395,25 @@ document.querySelectorAll("[data-lang]").forEach((button) => {
     setLanguage(button.dataset.lang);
     renderAll();
   });
+});
+
+// Filter pills: All / Available / All borrowed.
+document.querySelectorAll("[data-filter]").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    state.filter = pill.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
+    renderBooks();
+  });
+});
+
+// "Borrow →" on a book card: pick that book in the borrow form and jump there.
+el.bookList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-borrow-book]");
+  if (!button) return;
+  el.borrowBook.value = button.dataset.borrowBook;
+  updateBorrowPreview();
+  document.getElementById("borrow").scrollIntoView({ behavior: "smooth" });
+  el.borrowMember.focus({ preventScroll: true });
 });
 
 el.retryBtn.addEventListener("click", () => (api ? loadApp() : location.reload()));
