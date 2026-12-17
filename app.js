@@ -210,7 +210,7 @@ async function sha256(text) {
 
 // ---------- 3. State & element references ----------
 
-const state = { books: [], members: [], loans: [], search: "", filter: "all" };
+const state = { books: [], members: [], loans: [], search: "", filter: "all", userEmail: null };
 let api = null;
 
 const $ = (id) => document.getElementById(id);
@@ -239,6 +239,29 @@ const el = {
   statMembers: $("stat-members"),
   statActive: $("stat-active"),
   statOverdue: $("stat-overdue"),
+  // accounts & profile
+  loginBtn: $("login-btn"),
+  profileChip: $("profile-chip"),
+  chipAvatar: $("chip-avatar"),
+  chipName: $("chip-name"),
+  authDialog: $("auth-dialog"),
+  authClose: $("auth-close"),
+  authTitle: $("auth-title"),
+  loginForm: $("login-form"),
+  registerForm: $("register-form"),
+  profile: $("profile"),
+  profileAvatar: $("profile-avatar"),
+  profileName: $("profile-name"),
+  profileEmail: $("profile-email"),
+  profileFav: $("profile-fav"),
+  profileRead: $("profile-read"),
+  profileReading: $("profile-reading"),
+  profileOverdue: $("profile-overdue"),
+  logoutBtn: $("logout-btn"),
+  readingList: $("profile-reading-list"),
+  readingEmpty: $("profile-reading-empty"),
+  historyList: $("profile-history-list"),
+  historyEmpty: $("profile-history-empty"),
 };
 
 // ---------- 4. Small helpers ----------
@@ -473,7 +496,8 @@ function renderBorrowForm() {
       })
       .join("");
 
-  el.borrowMember.value = keepMember;
+  const me = currentMember();
+  el.borrowMember.value = keepMember || (me ? me.id : ""); // logged in → borrow for yourself
   el.borrowBook.value = keepBook;
   updateBorrowPreview();
 }
@@ -492,7 +516,65 @@ function updateBorrowPreview() {
     : `✗ ${borrowReason(check.code, member, book)}`;
 }
 
+// ---------- Profile of the logged-in reader ----------
+
+// The member whose email is the logged-in account's email (or null).
+function currentMember() {
+  if (!state.userEmail) return null;
+  return state.members.find((m) => m.email.toLowerCase() === state.userEmail.toLowerCase()) || null;
+}
+
+// "Alice Novak" → "AN"
+function initials(name) {
+  return tName(name).split(/\s+/).map((word) => word[0]).slice(0, 2).join("").toUpperCase();
+}
+
+// One book on a profile shelf: cover, title and a date line.
+function shelfItem(loan, i, isReading) {
+  const book = loan.book || { id: 0, title: t("unknownBook") };
+  const url = L.coverUrl(book);
+  const overdue = isReading && L.isOverdue(loan);
+  let dateText;
+  if (!isReading) dateText = t("returnedOn", { date: formatDate(loan.returned_at) });
+  else dateText = t(overdue ? "overdue" : "due", { date: formatDate(loan.due_date) });
+  return `
+    <li class="shelf-item ${overdue ? "overdue" : ""}" style="--i: ${i}">
+      <div class="shelf-cover ${coverClass(book)} ${url ? "has-img" : ""}" aria-hidden="true">
+        ${url ? `<img class="cover-img" src="${url}" alt="" loading="lazy">` : ""}
+        <span class="shelf-fallback">${escapeHtml(tName(book.title))}</span>
+      </div>
+      <p class="shelf-name">${escapeHtml(tName(book.title))}</p>
+      <p class="shelf-date">${dateText}</p>
+    </li>`;
+}
+
+function renderProfile() {
+  const me = currentMember();
+  el.loginBtn.hidden = Boolean(me);
+  el.profileChip.hidden = !me;
+  el.profile.hidden = !me;
+  if (!me) return;
+
+  const profile = L.memberProfile(me, state.books, state.loans);
+  el.chipAvatar.textContent = initials(me.name);
+  el.chipName.textContent = tName(me.name).split(" ")[0];
+  el.profileAvatar.textContent = initials(me.name);
+  el.profileName.textContent = tName(me.name);
+  el.profileEmail.textContent = me.email;
+  el.profileFav.textContent = profile.favouriteAuthor ? t("favAuthor", { name: tName(profile.favouriteAuthor) }) : "";
+  countTo(el.profileRead, profile.history.length);
+  countTo(el.profileReading, profile.reading.length);
+  countTo(el.profileOverdue, profile.overdueCount);
+  el.profileOverdue.parentElement.classList.toggle("has-overdue", profile.overdueCount > 0);
+
+  el.readingList.innerHTML = profile.reading.map((loan, i) => shelfItem(loan, i, true)).join("");
+  el.readingEmpty.hidden = profile.reading.length > 0;
+  el.historyList.innerHTML = profile.history.map((loan, i) => shelfItem(loan, i, false)).join("");
+  el.historyEmpty.hidden = profile.history.length > 0;
+}
+
 function renderAll() {
+  renderProfile();
   renderStats();
   renderBooks();
   renderMembers();
@@ -513,6 +595,7 @@ async function loadApp() {
   el.error.hidden = true;
   el.content.hidden = true;
   try {
+    state.userEmail = await api.currentEmail(); // who is logged in (or null)
     await refreshData();
     el.content.hidden = false;
   } catch (err) {
@@ -559,6 +642,95 @@ el.bookList.addEventListener("click", (event) => {
   updateBorrowPreview();
   document.getElementById("borrow").scrollIntoView({ behavior: "smooth" });
   el.borrowMember.focus({ preventScroll: true });
+});
+
+// ---------- Log in / Sign up window ----------
+
+function showAuthTab(tab) {
+  const isLogin = tab === "login";
+  el.loginForm.hidden = !isLogin;
+  el.registerForm.hidden = isLogin;
+  document.querySelectorAll("[data-auth-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.authTab === tab)));
+  el.authTitle.dataset.i18n = isLogin ? "authTitleLogin" : "authTitleRegister";
+  el.authTitle.textContent = t(el.authTitle.dataset.i18n);
+  showFormErrors(el.loginForm, []);
+  showFormErrors(el.registerForm, []);
+}
+
+function openAuth(tab = "login") {
+  showAuthTab(tab);
+  el.authDialog.showModal();
+  (tab === "login" ? el.loginForm : el.registerForm).querySelector("input").focus();
+}
+
+// Runs a log in / sign up action; errors are shown inside the window.
+async function runAuth(form, action) {
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  try {
+    return await action();
+  } catch (err) {
+    console.error(err);
+    showFormErrors(form, [err.messageKey || "errGeneric"]);
+    return null;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// After a successful log in / sign up: close the window, reload, greet, show the profile.
+async function afterLogin(form, messageKey) {
+  sparkleBurst(form.querySelector("button[type=submit]"));
+  state.userEmail = await api.currentEmail();
+  form.reset();
+  el.authDialog.close();
+  await refreshData();
+  const me = currentMember();
+  showMessage(t(messageKey, { name: me ? tName(me.name) : state.userEmail }), "success");
+  el.profile.scrollIntoView({ behavior: "smooth" });
+}
+
+el.loginBtn.addEventListener("click", () => openAuth("login"));
+el.authClose.addEventListener("click", () => el.authDialog.close());
+// click on the dark backdrop closes the window
+el.authDialog.addEventListener("click", (event) => {
+  if (event.target === el.authDialog) el.authDialog.close();
+});
+document.querySelectorAll("[data-auth-tab]").forEach((b) => b.addEventListener("click", () => showAuthTab(b.dataset.authTab)));
+
+el.loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = el.loginForm.elements;
+  const ok = await runAuth(el.loginForm, () =>
+    api.signIn({ email: f.email.value.trim().toLowerCase(), password: f.password.value }).then(() => true)
+  );
+  if (ok) await afterLogin(el.loginForm, "welcomeBack");
+});
+
+el.registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = el.registerForm.elements;
+  const form = { name: f.name.value.trim(), email: f.email.value.trim().toLowerCase(), password: f.password.value };
+  const errors = L.validateRegistration(form); // rules from logic.js
+  showFormErrors(el.registerForm, errors);
+  if (errors.length) return;
+
+  const result = await runAuth(el.registerForm, () => api.signUp(form));
+  if (!result) return;
+  if (result.needsConfirmation) {
+    showAuthTab("login");
+    showFormErrors(el.loginForm, ["confirmEmail"]);
+    return;
+  }
+  await afterLogin(el.registerForm, "registered");
+});
+
+el.logoutBtn.addEventListener("click", async () => {
+  await api.signOut();
+  state.userEmail = null;
+  renderAll();
+  showMessage(t("loggedOut"), "success");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 // A cover picture that cannot be loaded is removed, so the pastel gradient + title shows instead.
