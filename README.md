@@ -7,6 +7,11 @@ A small web app for a school sci-fi library: add books and members, search books
 borrow and return books, and see overdue loans in red.
 The interface is available in **English, Русский and Кыргызча** (EN / RU / KY buttons in the header).
 
+**Design:** editorial "Pastel School" layout — big serif headings (Playfair Display), lavender & pink
+pastels with deep plum and iridescent gradients, CSS-only book covers (no images), a live stats strip
+(books, members, active loans, overdue), filter pills (All / Available / All borrowed) and a gradient
+"Borrow a book" band.
+
 ## Rules
 
 | Rule | Where in code |
