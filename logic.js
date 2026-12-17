@@ -84,6 +84,10 @@ const LibraryLogic = (function () {
     if (!Number.isInteger(copies) || copies < 1 || copies > 50) {
       errors.push("copiesInvalid");
     }
+
+    // ISBN is optional; if given it must be 10 or 13 characters (dashes and spaces ignored).
+    const isbn = cleanIsbn(book.isbn);
+    if (isbn && !/^(\d{9}[\dX]|\d{13})$/.test(isbn)) errors.push("isbnInvalid");
     return errors;
   }
 
@@ -98,6 +102,19 @@ const LibraryLogic = (function () {
       errors.push("emailExists");
     }
     return errors;
+  }
+
+  // ---------- Covers ----------
+
+  // "978-0-441-17271-9" → "9780441172719"
+  function cleanIsbn(isbn) {
+    return String(isbn || "").replace(/[\s-]/g, "").toUpperCase();
+  }
+
+  // Cover picture from the free Open Library covers service, or null if there is no ISBN.
+  function coverUrl(book, size = "M") {
+    const isbn = cleanIsbn(book.isbn);
+    return isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-${size}.jpg?default=false` : null;
   }
 
   // ---------- Search ----------
@@ -123,6 +140,8 @@ const LibraryLogic = (function () {
     canBorrow,
     validateBook,
     validateMember,
+    cleanIsbn,
+    coverUrl,
     searchBooks,
   };
 })();
