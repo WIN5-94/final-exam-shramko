@@ -98,16 +98,26 @@ function createDemoSeed() {
   const daysAgo = (n) => L.todayISO(new Date(Date.now() - n * 86400000));
   return {
     books: [
-      { id: 1, title: "Dune", author: "Frank Herbert", year: 1965, total_copies: 3, isbn: "9780441172719" },
-      { id: 2, title: "Foundation", author: "Isaac Asimov", year: 1951, total_copies: 2, isbn: "9780553293357" },
-      { id: 3, title: "Neuromancer", author: "William Gibson", year: 1984, total_copies: 1, isbn: "9780441569595" },
-      { id: 4, title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", year: 1969, total_copies: 2, isbn: "9780441478125" },
-      { id: 5, title: "Fahrenheit 451", author: "Ray Bradbury", year: 1953, total_copies: 2, isbn: "9781451673319" },
-      { id: 6, title: "The Martian", author: "Andy Weir", year: 2011, total_copies: 3, isbn: "9780553418026" },
-      { id: 7, title: "Hyperion", author: "Dan Simmons", year: 1989, total_copies: 1, isbn: "9780553283686" },
-      { id: 8, title: "The Three-Body Problem", author: "Liu Cixin", year: 2008, total_copies: 2, isbn: "9780765382030" },
-      { id: 9, title: "Solaris", author: "Stanisław Lem", year: 1961, total_copies: 1, isbn: "9780156027601" },
-      { id: 10, title: "Project Hail Mary", author: "Andy Weir", year: 2021, total_copies: 2, isbn: "9780593135204" },
+      { id: 1, title: "Dune", author: "Frank Herbert", year: 1965, total_copies: 3, isbn: "9780441172719",
+        description: "On the desert planet Arrakis, young Paul Atreides is drawn into a struggle over the most valuable substance in the universe, the spice, and finds his own destiny among the desert people, the Fremen." },
+      { id: 2, title: "Foundation", author: "Isaac Asimov", year: 1951, total_copies: 2, isbn: "9780553293357",
+        description: "Mathematician Hari Seldon predicts the fall of the Galactic Empire and thirty thousand years of dark ages. To shorten them, he creates the Foundation, a community of scientists at the edge of the galaxy." },
+      { id: 3, title: "Neuromancer", author: "William Gibson", year: 1984, total_copies: 1, isbn: "9780441569595",
+        description: "Case, a hacker who has lost the ability to enter the network, gets one last chance: a mysterious employer will cure him if he breaks into the best-protected artificial intelligence in cyberspace." },
+      { id: 4, title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", year: 1969, total_copies: 2, isbn: "9780441478125",
+        description: "Genly Ai, an envoy from Earth, arrives on the icy planet Gethen, whose people have no fixed sex. To bring them into an alliance of worlds, he must first learn to trust and to understand." },
+      { id: 5, title: "Fahrenheit 451", author: "Ray Bradbury", year: 1953, total_copies: 2, isbn: "9781451673319",
+        description: "In a future where books are forbidden, fireman Guy Montag burns them. Meeting a curious young neighbour makes him wonder what is hidden in the books he destroys." },
+      { id: 6, title: "The Martian", author: "Andy Weir", year: 2011, total_copies: 3, isbn: "9780553418026",
+        description: "Astronaut Mark Watney is left alone on Mars after his crew believes he has died. With science, humour and very few potatoes, he has to survive until help can reach him." },
+      { id: 7, title: "Hyperion", author: "Dan Simmons", year: 1989, total_copies: 1, isbn: "9780553283686",
+        description: "Seven pilgrims travel to the distant world of Hyperion to meet a mysterious creature, the Shrike. On the way, each of them tells the story of why they came." },
+      { id: 8, title: "The Three-Body Problem", author: "Liu Cixin", year: 2008, total_copies: 2, isbn: "9780765382030",
+        description: "During China's Cultural Revolution a secret project sends a signal into space, and someone answers. Decades later, scientist Wang Miao discovers what this contact means for humanity." },
+      { id: 9, title: "Solaris", author: "Stanisław Lem", year: 1961, total_copies: 1, isbn: "9780156027601",
+        description: "Psychologist Kris Kelvin arrives at a research station above the ocean planet Solaris. The living ocean begins to create visitors from the scientists' memories." },
+      { id: 10, title: "Project Hail Mary", author: "Andy Weir", year: 2021, total_copies: 2, isbn: "9780593135204",
+        description: "Ryland Grace wakes up on a spaceship far from Earth with no memory of who he is. Slowly he realises he is humanity's last hope to save the Sun, and he may not be alone." },
     ],
     members: [
       { id: 1, name: "Alice Novak", email: "alice.novak@school.example" },
@@ -135,6 +145,12 @@ function createDemoApi() {
   const today = L.todayISO();
   const data = JSON.parse(localStorage.getItem(DEMO_DB_KEY) || "null") || createDemoSeed();
   if (!data.accounts) data.accounts = [];
+  // a demo database saved by an older version: add descriptions of the demo books
+  const seedBooks = createDemoSeed().books;
+  data.books.forEach((book) => {
+    const seed = seedBooks.find((b) => b.title === book.title);
+    if (seed && !book.description) book.description = seed.description;
+  });
   const save = () => localStorage.setItem(DEMO_DB_KEY, JSON.stringify(data));
   const nextId = (list) => Math.max(0, ...list.map((x) => x.id)) + 1;
   save();
@@ -262,6 +278,16 @@ const el = {
   readingEmpty: $("profile-reading-empty"),
   historyList: $("profile-history-list"),
   historyEmpty: $("profile-history-empty"),
+  // book details window
+  bookDialog: $("book-dialog"),
+  bookDialogClose: $("book-dialog-close"),
+  bookDialogCover: $("book-dialog-cover"),
+  bookDialogAuthor: $("book-dialog-author"),
+  bookDialogTitle: $("book-dialog-title"),
+  bookDialogMeta: $("book-dialog-meta"),
+  bookDialogDescription: $("book-dialog-description"),
+  bookDialogFacts: $("book-dialog-facts"),
+  bookDialogBorrow: $("book-dialog-borrow"),
 };
 
 // ---------- 4. Small helpers ----------
@@ -413,14 +439,14 @@ function renderBooks() {
         : `<span class="badge">${t("freeOf", { free, total: book.total_copies })}</span>`;
       return `
         <li class="book-card" style="--i: ${i}">
-          <div class="book-cover ${coverClass(book)} ${L.coverUrl(book) ? "has-img" : ""}" aria-hidden="true">
+          <div class="book-cover ${coverClass(book)} ${L.coverUrl(book) ? "has-img" : ""}" data-open-book="${book.id}" aria-hidden="true">
             ${coverImages(book)}
             ${badge}
             <span class="book-cover-title">${escapeHtml(tName(book.title))}</span>
           </div>
           <div class="book-body">
             <p class="eyebrow">${escapeHtml(tName(book.author))}</p>
-            <h3>${escapeHtml(tName(book.title))}</h3>
+            <h3><button type="button" class="title-btn" data-open-book="${book.id}">${escapeHtml(tName(book.title))}</button></h3>
             <p class="book-meta">${book.year ? book.year + " · " : ""}${free === 0 ? t("noFree") : t("freeOf", { free, total: book.total_copies })}</p>
             <button type="button" class="link-btn" data-borrow-book="${book.id}" ${free === 0 ? "disabled" : ""}>
               ${t("borrowBtn")} <span aria-hidden="true">→</span>
@@ -463,9 +489,11 @@ function renderLoans() {
       const dueText = t(overdue ? "overdue" : "due", { date });
       return `
         <li class="loan ${overdue ? "overdue" : ""}" style="--i: ${i}">
-          <span class="loan-thumb ${book ? coverClass(book) : "cover cover-1"}" aria-hidden="true">${book && L.coverUrl(book) ? `<img class="cover-img" src="${L.coverUrl(book)}" alt="" loading="lazy">` : ""}</span>
+          <span class="loan-thumb ${book ? coverClass(book) : "cover cover-1"}" ${book ? `data-open-book="${book.id}"` : ""} aria-hidden="true">${book && L.coverUrl(book) ? `<img class="cover-img" src="${L.coverUrl(book)}" alt="" loading="lazy">` : ""}</span>
           <span class="loan-main">
-            <span class="loan-title">${escapeHtml(book ? tName(book.title) : t("unknownBook"))}</span>
+            ${book
+              ? `<button type="button" class="loan-title title-btn" data-open-book="${book.id}">${escapeHtml(tName(book.title))}</button>`
+              : `<span class="loan-title">${t("unknownBook")}</span>`}
             <span class="loan-sub">${escapeHtml(member ? tName(member.name) : t("unknownMember"))} · ${dueText}</span>
           </span>
           <button type="button" class="btn btn-outline btn-small" data-return-id="${loan.id}">${t("returnBtn")}</button>
@@ -539,11 +567,11 @@ function shelfItem(loan, i, isReading) {
   else dateText = t(overdue ? "overdue" : "due", { date: formatDate(loan.due_date) });
   return `
     <li class="shelf-item ${overdue ? "overdue" : ""}" style="--i: ${i}">
-      <div class="shelf-cover ${coverClass(book)} ${url ? "has-img" : ""}" aria-hidden="true">
+      <div class="shelf-cover ${coverClass(book)} ${url ? "has-img" : ""}" data-open-book="${book.id}" aria-hidden="true">
         ${url ? `<img class="cover-img" src="${url}" alt="" loading="lazy">` : ""}
         <span class="shelf-fallback">${escapeHtml(tName(book.title))}</span>
       </div>
-      <p class="shelf-name">${escapeHtml(tName(book.title))}</p>
+      <p class="shelf-name"><button type="button" class="title-btn" data-open-book="${book.id}">${escapeHtml(tName(book.title))}</button></p>
       <p class="shelf-date">${dateText}</p>
     </li>`;
 }
@@ -618,6 +646,7 @@ document.querySelectorAll("[data-lang]").forEach((button) => {
   button.addEventListener("click", () => {
     setLanguage(button.dataset.lang);
     renderAll();
+    if (el.bookDialog.open) fillBookDialog(findById(state.books, openBookId));
     // replay the short fade animation
     document.body.classList.remove("lang-switch-anim");
     void document.body.offsetWidth;
@@ -634,14 +663,64 @@ document.querySelectorAll("[data-filter]").forEach((pill) => {
   });
 });
 
-// "Borrow →" on a book card: pick that book in the borrow form and jump there.
-el.bookList.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-borrow-book]");
-  if (!button) return;
-  el.borrowBook.value = button.dataset.borrowBook;
+// Pick a book in the borrow form and jump there.
+function chooseBookToBorrow(bookId) {
+  el.borrowBook.value = String(bookId);
   updateBorrowPreview();
   document.getElementById("borrow").scrollIntoView({ behavior: "smooth" });
   el.borrowMember.focus({ preventScroll: true });
+}
+
+// "Borrow →" on a book card.
+el.bookList.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-borrow-book]");
+  if (button) chooseBookToBorrow(button.dataset.borrowBook);
+});
+
+// ---------- Book details window ----------
+
+let openBookId = null; // which book the window shows (to re-fill it after a language change)
+
+function fillBookDialog(book) {
+  const info = L.bookInfo(book, state.loans);
+  const url = L.coverUrl(book, "L");
+  el.bookDialogCover.className = `detail-cover ${coverClass(book)} ${url ? "has-img" : ""}`;
+  el.bookDialogCover.innerHTML = url
+    ? `<img class="cover-img" src="${url}" alt="">`
+    : `<span class="shelf-fallback">${escapeHtml(tName(book.title))}</span>`;
+  el.bookDialogAuthor.textContent = tName(book.author);
+  el.bookDialogTitle.textContent = tName(book.title);
+  const freeText = info.free === 0 ? t("noFree") : t("freeOf", { free: info.free, total: book.total_copies });
+  el.bookDialogMeta.textContent = (book.year ? book.year + " · " : "") + freeText;
+  el.bookDialogMeta.classList.toggle("is-none", info.free === 0);
+  el.bookDialogDescription.textContent = tDescription(book) || t("noDescription");
+
+  const facts = [t("timesBorrowed", { n: info.timesBorrowed })];
+  if (info.free === 0 && info.nextReturn) facts.push(t("nextReturn", { date: formatDate(info.nextReturn) }));
+  el.bookDialogFacts.innerHTML = facts.map((fact) => `<li>${escapeHtml(fact)}</li>`).join("");
+  el.bookDialogBorrow.disabled = info.free === 0;
+}
+
+function openBook(bookId) {
+  const book = findById(state.books, bookId);
+  if (!book) return;
+  openBookId = book.id;
+  fillBookDialog(book);
+  el.bookDialog.showModal();
+}
+
+// Any element with data-open-book (cover, title) opens the window.
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-open-book]");
+  if (target) openBook(Number(target.dataset.openBook));
+});
+el.bookDialogClose.addEventListener("click", () => el.bookDialog.close());
+el.bookDialog.addEventListener("click", (event) => {
+  if (event.target === el.bookDialog) el.bookDialog.close(); // click on the backdrop
+});
+el.bookDialogBorrow.addEventListener("click", () => {
+  el.bookDialog.close();
+  chooseBookToBorrow(openBookId);
 });
 
 // ---------- Log in / Sign up window ----------
@@ -760,6 +839,7 @@ el.bookForm.addEventListener("submit", async (event) => {
     year: f.year.value === "" ? null : Number(f.year.value),
     total_copies: Number(f.total_copies.value),
     isbn: L.cleanIsbn(f.isbn.value) || null,
+    description: f.description.value.trim() || null,
   };
   const errors = L.validateBook(book);
   showFormErrors(form, errors);
