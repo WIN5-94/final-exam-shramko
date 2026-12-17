@@ -16,6 +16,11 @@ when the system asks for reduced motion.
 **Covers:** real book covers from the free [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers),
 found by the book's ISBN (`books.isbn`). A book without an ISBN, or whose cover cannot load, shows a pastel gradient.
 
+**Book details:** click a cover or a title (catalog, loans, profile shelves) to open a window with the big
+cover, a short description (`books.description`; RU/KY texts for the demo books are in `i18n.js`),
+availability, how many times the book was borrowed, the next return date when no copy is free
+(`bookInfo()` in `logic.js`) and a "Borrow this book" button.
+
 **Accounts & profile:** readers can sign up and log in. An account is linked to a member by the same email.
 The profile shows the reader's avatar, books read, books reading now (with due dates, overdue in red),
 the reading history and the favourite author (`memberProfile()` in `logic.js`).
@@ -50,6 +55,7 @@ the reading history and the favourite author (`memberProfile()` in `logic.js`).
    - Ben's loan of Foundation is overdue → shown in red.
    - Search "weir" → shows only Andy Weir's books.
    - Click **RU** or **KY** → all labels, lists and messages switch language.
+   - Click the **Neuromancer** cover → the details window says no copy is free and when the next one is back.
    - Click **Log in → Sign up** with the email `alice.novak@school.example` (any password, 6+ characters)
      → the profile shows Alice's 2 current books and 3 books she has already read.
    - In demo mode the data and accounts are kept in this browser (`localStorage`); passwords are stored
