@@ -14,8 +14,12 @@ create table if not exists public.books (
   author       text    not null check (length(trim(author)) > 0),
   year         int     check (year between 1800 and 2100),
   total_copies int     not null default 1 check (total_copies >= 1),
+  isbn         text,   -- optional; used to show the cover from Open Library
   created_at   timestamptz not null default now()
 );
+
+-- If the table was created by an older version of this script:
+alter table public.books add column if not exists isbn text;
 
 -- Members: people who can borrow books.
 create table if not exists public.members (
@@ -77,20 +81,31 @@ grant select, insert, update on public.books, public.members, public.loans to an
 -- ---------- 3. Seed data (science fiction) ----------
 -- Only inserted when the tables are empty, so the script is safe to re-run.
 
-insert into public.books (title, author, year, total_copies)
+insert into public.books (title, author, year, total_copies, isbn)
 select * from (values
-  ('Dune',                          'Frank Herbert',       1965, 3),
-  ('Foundation',                    'Isaac Asimov',        1951, 2),
-  ('Neuromancer',                   'William Gibson',      1984, 1),
-  ('The Left Hand of Darkness',     'Ursula K. Le Guin',   1969, 2),
-  ('Fahrenheit 451',                'Ray Bradbury',        1953, 2),
-  ('The Martian',                   'Andy Weir',           2011, 3),
-  ('Hyperion',                      'Dan Simmons',         1989, 1),
-  ('The Three-Body Problem',        'Liu Cixin',           2008, 2),
-  ('Solaris',                       'Stanisław Lem',       1961, 1),
-  ('Project Hail Mary',             'Andy Weir',           2021, 2)
-) as v(title, author, year, total_copies)
+  ('Dune',                          'Frank Herbert',       1965, 3, '9780441172719'),
+  ('Foundation',                    'Isaac Asimov',        1951, 2, '9780553293357'),
+  ('Neuromancer',                   'William Gibson',      1984, 1, '9780441569595'),
+  ('The Left Hand of Darkness',     'Ursula K. Le Guin',   1969, 2, '9780441478125'),
+  ('Fahrenheit 451',                'Ray Bradbury',        1953, 2, '9781451673319'),
+  ('The Martian',                   'Andy Weir',           2011, 3, '9780553418026'),
+  ('Hyperion',                      'Dan Simmons',         1989, 1, '9780553283686'),
+  ('The Three-Body Problem',        'Liu Cixin',           2008, 2, '9780765382030'),
+  ('Solaris',                       'Stanisław Lem',       1961, 1, '9780156027601'),
+  ('Project Hail Mary',             'Andy Weir',           2021, 2, '9780593135204')
+) as v(title, author, year, total_copies, isbn)
 where not exists (select 1 from public.books);
+
+-- Fill ISBNs for seed books that were inserted by an older version of this script.
+update public.books b set isbn = v.isbn
+from (values
+  ('Dune', '9780441172719'), ('Foundation', '9780553293357'), ('Neuromancer', '9780441569595'),
+  ('The Left Hand of Darkness', '9780441478125'), ('Fahrenheit 451', '9781451673319'),
+  ('The Martian', '9780553418026'), ('Hyperion', '9780553283686'),
+  ('The Three-Body Problem', '9780765382030'), ('Solaris', '9780156027601'),
+  ('Project Hail Mary', '9780593135204')
+) as v(title, isbn)
+where b.title = v.title and b.isbn is null;
 
 insert into public.members (name, email)
 select * from (values
