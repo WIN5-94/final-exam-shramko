@@ -1,0 +1,117 @@
+-- =============================================================
+-- Library Tracker — Supabase schema
+-- Author: Zlata Shramko
+-- Run this whole file once in Supabase → SQL Editor → New query.
+-- =============================================================
+
+-- ---------- 1. Tables ----------
+
+-- Books: how many copies the library owns in total.
+-- Free copies are NOT stored: free = total_copies - active loans.
+create table if not exists public.books (
+  id           bigint generated always as identity primary key,
+  title        text    not null check (length(trim(title)) > 0),
+  author       text    not null check (length(trim(author)) > 0),
+  year         int     check (year between 1800 and 2100),
+  total_copies int     not null default 1 check (total_copies >= 1),
+  created_at   timestamptz not null default now()
+);
+
+-- Members: people who can borrow books.
+create table if not exists public.members (
+  id         bigint generated always as identity primary key,
+  name       text not null check (length(trim(name)) > 0),
+  email      text not null unique,
+  created_at timestamptz not null default now()
+);
+
+-- Loans: one row per borrowed book.
+-- returned_at IS NULL  → the loan is still active.
+-- due_date = loan_date + 14 days (calculated in logic.js).
+create table if not exists public.loans (
+  id          bigint generated always as identity primary key,
+  book_id     bigint not null references public.books(id)   on delete cascade,
+  member_id   bigint not null references public.members(id) on delete cascade,
+  loan_date   date   not null default current_date,
+  due_date    date   not null,
+  returned_at date,
+  created_at  timestamptz not null default now(),
+  check (due_date > loan_date)
+);
+
+create index if not exists loans_member_idx on public.loans(member_id);
+create index if not exists loans_book_idx   on public.loans(book_id);
+
+-- ---------- 2. Row Level Security ----------
+
+alter table public.books   enable row level security;
+alter table public.members enable row level security;
+alter table public.loans   enable row level security;
+
+-- The web app uses only the public "anon" key.
+-- anon may read, add and update rows — but NOT delete.
+
+drop policy if exists "anon select books" on public.books;
+drop policy if exists "anon insert books" on public.books;
+drop policy if exists "anon update books" on public.books;
+create policy "anon select books" on public.books for select to anon using (true);
+create policy "anon insert books" on public.books for insert to anon with check (true);
+create policy "anon update books" on public.books for update to anon using (true) with check (true);
+
+drop policy if exists "anon select members" on public.members;
+drop policy if exists "anon insert members" on public.members;
+drop policy if exists "anon update members" on public.members;
+create policy "anon select members" on public.members for select to anon using (true);
+create policy "anon insert members" on public.members for insert to anon with check (true);
+create policy "anon update members" on public.members for update to anon using (true) with check (true);
+
+drop policy if exists "anon select loans" on public.loans;
+drop policy if exists "anon insert loans" on public.loans;
+drop policy if exists "anon update loans" on public.loans;
+create policy "anon select loans" on public.loans for select to anon using (true);
+create policy "anon insert loans" on public.loans for insert to anon with check (true);
+create policy "anon update loans" on public.loans for update to anon using (true) with check (true);
+
+grant select, insert, update on public.books, public.members, public.loans to anon;
+
+-- ---------- 3. Seed data (science fiction) ----------
+-- Only inserted when the tables are empty, so the script is safe to re-run.
+
+insert into public.books (title, author, year, total_copies)
+select * from (values
+  ('Dune',                          'Frank Herbert',       1965, 3),
+  ('Foundation',                    'Isaac Asimov',        1951, 2),
+  ('Neuromancer',                   'William Gibson',      1984, 1),
+  ('The Left Hand of Darkness',     'Ursula K. Le Guin',   1969, 2),
+  ('Fahrenheit 451',                'Ray Bradbury',        1953, 2),
+  ('The Martian',                   'Andy Weir',           2011, 3),
+  ('Hyperion',                      'Dan Simmons',         1989, 1),
+  ('The Three-Body Problem',        'Liu Cixin',           2008, 2),
+  ('Solaris',                       'Stanisław Lem',       1961, 1),
+  ('Project Hail Mary',             'Andy Weir',           2021, 2)
+) as v(title, author, year, total_copies)
+where not exists (select 1 from public.books);
+
+insert into public.members (name, email)
+select * from (values
+  ('Alice Novak',     'alice.novak@school.example'),
+  ('Ben Carter',      'ben.carter@school.example'),
+  ('Chloe Martin',    'chloe.martin@school.example'),
+  ('Daniel Kim',      'daniel.kim@school.example'),
+  ('Emma Petrenko',   'emma.petrenko@school.example')
+) as v(name, email)
+where not exists (select 1 from public.members);
+
+-- A few loans: Alice has 2 active (at the limit), Ben has 1 overdue,
+-- Neuromancer (1 copy) is fully borrowed, Chloe has one returned loan.
+insert into public.loans (book_id, member_id, loan_date, due_date, returned_at)
+select b.id, m.id, v.loan_date, v.loan_date + 14, v.returned_at
+from (values
+  ('Dune',        'alice.novak@school.example',  current_date - 3,  null::date),
+  ('Neuromancer', 'alice.novak@school.example',  current_date - 5,  null::date),
+  ('Foundation',  'ben.carter@school.example',   current_date - 20, null::date),
+  ('Solaris',     'chloe.martin@school.example', current_date - 30, current_date - 18)
+) as v(book_title, member_email, loan_date, returned_at)
+join public.books   b on b.title = v.book_title
+join public.members m on m.email = v.member_email
+where not exists (select 1 from public.loans);
