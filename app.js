@@ -59,11 +59,12 @@ function createSupabaseApi() {
   };
 }
 
-function createDemoApi() {
-  const today = L.todayISO();
+// Demo database: lives in this browser (localStorage), so it survives a page reload.
+const DEMO_DB_KEY = "library-demo-db";
+
+function createDemoSeed() {
   const daysAgo = (n) => L.todayISO(new Date(Date.now() - n * 86400000));
-  let nextId = 100;
-  const data = {
+  return {
     books: [
       { id: 1, title: "Dune", author: "Frank Herbert", year: 1965, total_copies: 3, isbn: "9780441172719" },
       { id: 2, title: "Foundation", author: "Isaac Asimov", year: 1951, total_copies: 2, isbn: "9780553293357" },
@@ -88,8 +89,23 @@ function createDemoApi() {
       { id: 2, book_id: 3, member_id: 1, loan_date: daysAgo(5), returned_at: null },
       { id: 3, book_id: 2, member_id: 2, loan_date: daysAgo(20), returned_at: null }, // overdue
       { id: 4, book_id: 9, member_id: 3, loan_date: daysAgo(30), returned_at: daysAgo(18) },
+      // reading history (returned books) for the profile page
+      { id: 5, book_id: 9, member_id: 1, loan_date: daysAgo(40), returned_at: daysAgo(30) },
+      { id: 6, book_id: 5, member_id: 1, loan_date: daysAgo(60), returned_at: daysAgo(50) },
+      { id: 7, book_id: 6, member_id: 1, loan_date: daysAgo(90), returned_at: daysAgo(78) },
+      { id: 8, book_id: 1, member_id: 2, loan_date: daysAgo(45), returned_at: daysAgo(33) },
     ].map((loan) => ({ ...loan, due_date: L.calculateDueDate(loan.loan_date) })),
+    accounts: [], // { email, passwordHash } — created by "Sign up"
   };
+}
+
+function createDemoApi() {
+  const today = L.todayISO();
+  const data = JSON.parse(localStorage.getItem(DEMO_DB_KEY) || "null") || createDemoSeed();
+  if (!data.accounts) data.accounts = [];
+  const save = () => localStorage.setItem(DEMO_DB_KEY, JSON.stringify(data));
+  const nextId = (list) => Math.max(0, ...list.map((x) => x.id)) + 1;
+  save();
 
   const wait = () => new Promise((resolve) => setTimeout(resolve, 400)); // feel like a network
   const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -106,19 +122,23 @@ function createDemoApi() {
     },
     async addBook(book) {
       await wait();
-      data.books.push({ id: nextId++, ...book });
+      data.books.push({ id: nextId(data.books), ...book });
+      save();
     },
     async addMember(member) {
       await wait();
-      data.members.push({ id: nextId++, ...member });
+      data.members.push({ id: nextId(data.members), ...member });
+      save();
     },
     async addLoan(loan) {
       await wait();
-      data.loans.push({ id: nextId++, returned_at: null, ...loan });
+      data.loans.push({ id: nextId(data.loans), returned_at: null, ...loan });
+      save();
     },
     async returnLoan(id, date) {
       await wait();
       data.loans.find((l) => l.id === id).returned_at = date || today;
+      save();
     },
   };
 }
