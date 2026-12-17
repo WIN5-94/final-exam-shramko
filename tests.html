@@ -66,7 +66,7 @@
       ];
       const result = L.canBorrow(alice, dune, loans);
       assertEqual(result.ok, false, "canBorrow");
-      assertEqual(result.reason.includes("2 active loans"), true, "reason mentions the limit");
+      assertEqual(result.code, "loanLimit", "reason code");
     });
 
     test("Blocked when the book has 0 free copies", () => {
@@ -74,7 +74,7 @@
       assertEqual(L.countFreeCopies(neuromancer, loans), 0, "free copies");
       const result = L.canBorrow(alice, neuromancer, loans);
       assertEqual(result.ok, false, "canBorrow");
-      assertEqual(result.reason.includes("No free copies"), true, "reason mentions free copies");
+      assertEqual(result.code, "noFreeCopies", "reason code");
     });
 
     test("Due date is loan date + 14 days (also across month and year)", () => {

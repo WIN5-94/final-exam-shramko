@@ -46,24 +46,22 @@ const LibraryLogic = (function () {
     return book.total_copies - borrowed;
   }
 
-  // The main rule check. Returns { ok: true } or { ok: false, reason: "..." }.
+  // The main rule check. Returns { ok: true } or { ok: false, code: "..." }.
+  // The code (e.g. "loanLimit") is translated into a message by the UI (i18n.js).
   function canBorrow(member, book, loans) {
-    if (!member) return { ok: false, reason: "Please choose a member." };
-    if (!book) return { ok: false, reason: "Please choose a book." };
+    if (!member) return { ok: false, code: "noMember" };
+    if (!book) return { ok: false, code: "noBook" };
 
     if (countFreeCopies(book, loans) <= 0) {
-      return { ok: false, reason: `No free copies of "${book.title}" right now.` };
+      return { ok: false, code: "noFreeCopies" };
     }
     if (countActiveLoans(loans, member.id) >= MAX_ACTIVE_LOANS) {
-      return {
-        ok: false,
-        reason: `${member.name} already has ${MAX_ACTIVE_LOANS} active loans (the maximum).`,
-      };
+      return { ok: false, code: "loanLimit" };
     }
     return { ok: true };
   }
 
-  // ---------- Validation (returns a list of error messages; empty = valid) ----------
+  // ---------- Validation (returns a list of error codes; empty = valid) ----------
 
   function validateBook(book) {
     const errors = [];
@@ -71,20 +69,20 @@ const LibraryLogic = (function () {
     const author = (book.author || "").trim();
     const thisYear = new Date().getFullYear();
 
-    if (title.length < 1) errors.push("Title is required.");
-    if (title.length > 200) errors.push("Title must be 200 characters or less.");
-    if (author.length < 2) errors.push("Author must have at least 2 characters.");
+    if (title.length < 1) errors.push("titleRequired");
+    if (title.length > 200) errors.push("titleTooLong");
+    if (author.length < 2) errors.push("authorShort");
 
     if (book.year !== "" && book.year !== null && book.year !== undefined) {
       const year = Number(book.year);
       if (!Number.isInteger(year) || year < 1800 || year > thisYear) {
-        errors.push(`Year must be a whole number between 1800 and ${thisYear}.`);
+        errors.push("yearInvalid");
       }
     }
 
     const copies = Number(book.total_copies);
     if (!Number.isInteger(copies) || copies < 1 || copies > 50) {
-      errors.push("Copies must be a whole number from 1 to 50.");
+      errors.push("copiesInvalid");
     }
     return errors;
   }
@@ -94,10 +92,10 @@ const LibraryLogic = (function () {
     const name = (member.name || "").trim();
     const email = (member.email || "").trim().toLowerCase();
 
-    if (name.length < 2) errors.push("Name must have at least 2 characters.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("Please enter a valid email.");
+    if (name.length < 2) errors.push("nameShort");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("emailInvalid");
     if (existingMembers.some((m) => m.email.toLowerCase() === email)) {
-      errors.push("A member with this email already exists.");
+      errors.push("emailExists");
     }
     return errors;
   }

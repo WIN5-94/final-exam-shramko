@@ -1,6 +1,6 @@
 // =============================================================
 // app.js — UI wiring for the Library Tracker.
-// Rules live in logic.js (LibraryLogic). This file only:
+// Rules live in logic.js (LibraryLogic), texts in i18n.js (t()). This file only:
 //   1) talks to the database (Supabase, or demo data),
 //   2) renders the page and its states (loading / empty / error / success),
 //   3) handles forms and buttons.
@@ -28,7 +28,7 @@ function createSupabaseApi() {
   // Throws a readable error if Supabase returned one.
   function check({ data, error }) {
     if (error) {
-      if (error.code === "23505") throw new Error("This email is already registered.");
+      if (error.code === "23505") throw new Error(t("emailTaken"));
       throw new Error(error.message);
     }
     return data;
@@ -174,9 +174,16 @@ function showMessage(text, type = "success") {
   }
 }
 
+// errors = codes from logic.js, e.g. ["titleRequired"] → translated messages.
 function showFormErrors(form, errors) {
+  const params = { max: new Date().getFullYear() };
   const box = form.querySelector(".form-errors");
-  box.innerHTML = errors.map((e) => `<li>${escapeHtml(e)}</li>`).join("");
+  box.innerHTML = errors.map((code) => `<li>${escapeHtml(t(code, params))}</li>`).join("");
+}
+
+// Turns a canBorrow() result code into a translated sentence.
+function borrowReason(code, member, book) {
+  return t(code, { name: member && member.name, title: book && book.title, max: L.MAX_ACTIVE_LOANS });
 }
 
 function findById(list, id) {
@@ -192,7 +199,7 @@ async function runAction(button, action, successText) {
     showMessage(successText, "success");
     return true;
   } catch (err) {
-    showMessage(`Something went wrong: ${err.message}`, "error");
+    showMessage(t("errGeneric", { msg: err.message }), "error");
     return false;
   } finally {
     button.disabled = false;
@@ -205,14 +212,14 @@ function renderBooks() {
   const books = L.searchBooks(state.books, state.search);
   el.booksEmpty.hidden = books.length > 0;
   el.booksEmpty.textContent = state.books.length === 0
-    ? "No books yet. Add the first one!"
-    : `No books match "${state.search}".`;
+    ? t("noBooksYet")
+    : t("noBooksMatch", { q: state.search });
 
   el.bookList.innerHTML = books
     .map((book) => {
       const free = L.countFreeCopies(book, state.loans);
       const pillClass = free === 0 ? "pill pill-none" : "pill";
-      const pillText = free === 0 ? "No free copies" : `${free} of ${book.total_copies} free`;
+      const pillText = free === 0 ? t("noFree") : t("freeOf", { free, total: book.total_copies });
       return `
         <li>
           <span class="item-main">
@@ -237,7 +244,7 @@ function renderMembers() {
             <span class="item-title">${escapeHtml(member.name)}</span>
             <span class="item-sub">${escapeHtml(member.email)}</span>
           </span>
-          <span class="${pillClass}">${active}/${L.MAX_ACTIVE_LOANS} loans</span>
+          <span class="${pillClass}">${t("loansCount", { n: active, max: L.MAX_ACTIVE_LOANS })}</span>
         </li>`;
     })
     .join("");
@@ -254,14 +261,14 @@ function renderLoans() {
       const member = findById(state.members, loan.member_id);
       const overdue = L.isOverdue(loan, today);
       const date = `<span class="nowrap">${loan.due_date}</span>`;
-      const dueText = overdue ? `⚠ OVERDUE — was due ${date}` : `Due ${date}`;
+      const dueText = t(overdue ? "overdue" : "due", { date });
       return `
         <li class="${overdue ? "overdue" : ""}">
           <span class="item-main">
-            <span class="item-title">${escapeHtml(book ? book.title : "Unknown book")}</span>
-            <span class="item-sub">${escapeHtml(member ? member.name : "Unknown member")} · ${dueText}</span>
+            <span class="item-title">${escapeHtml(book ? book.title : t("unknownBook"))}</span>
+            <span class="item-sub">${escapeHtml(member ? member.name : t("unknownMember"))} · ${dueText}</span>
           </span>
-          <button type="button" class="btn btn-small" data-return-id="${loan.id}">Return</button>
+          <button type="button" class="btn btn-small" data-return-id="${loan.id}">${t("returnBtn")}</button>
         </li>`;
     })
     .join("");
@@ -272,7 +279,7 @@ function renderBorrowForm() {
   const keepBook = el.borrowBook.value;
 
   el.borrowMember.innerHTML =
-    `<option value="">— choose a member —</option>` +
+    `<option value="">${t("chooseMember")}</option>` +
     state.members
       .map((m) => {
         const active = L.countActiveLoans(state.loans, m.id);
@@ -281,11 +288,11 @@ function renderBorrowForm() {
       .join("");
 
   el.borrowBook.innerHTML =
-    `<option value="">— choose a book —</option>` +
+    `<option value="">${t("chooseBook")}</option>` +
     state.books
       .map((b) => {
         const free = L.countFreeCopies(b, state.loans);
-        return `<option value="${b.id}">${escapeHtml(b.title)} (${free} free)</option>`;
+        return `<option value="${b.id}">${escapeHtml(t("bookOption", { title: b.title, free }))}</option>`;
       })
       .join("");
 
@@ -299,13 +306,13 @@ function updateBorrowPreview() {
   const member = findById(state.members, Number(el.borrowMember.value));
   const book = findById(state.books, Number(el.borrowBook.value));
   if (!member || !book) {
-    el.borrowPreview.textContent = `Due date will be ${L.calculateDueDate(L.todayISO())}.`;
+    el.borrowPreview.textContent = t("dueWillBe", { date: L.calculateDueDate(L.todayISO()) });
     return;
   }
   const check = L.canBorrow(member, book, state.loans);
   el.borrowPreview.textContent = check.ok
-    ? `✓ Allowed. Due back on ${L.calculateDueDate(L.todayISO())}.`
-    : `✗ ${check.reason}`;
+    ? t("allowed", { date: L.calculateDueDate(L.todayISO()) })
+    : `✗ ${borrowReason(check.code, member, book)}`;
 }
 
 function renderAll() {
@@ -345,6 +352,14 @@ el.search.addEventListener("input", () => {
   renderBooks();
 });
 
+// Language buttons: translate static text, then re-render lists in the new language.
+document.querySelectorAll("[data-lang]").forEach((button) => {
+  button.addEventListener("click", () => {
+    setLanguage(button.dataset.lang);
+    renderAll();
+  });
+});
+
 el.retryBtn.addEventListener("click", () => (api ? loadApp() : location.reload()));
 el.borrowMember.addEventListener("change", updateBorrowPreview);
 el.borrowBook.addEventListener("change", updateBorrowPreview);
@@ -363,7 +378,7 @@ el.bookForm.addEventListener("submit", async (event) => {
   showFormErrors(form, errors);
   if (errors.length) return;
 
-  const ok = await runAction(form.querySelector("button"), () => api.addBook(book), `Book "${book.title}" added.`);
+  const ok = await runAction(form.querySelector("button"), () => api.addBook(book), t("bookAdded", { title: book.title }));
   if (ok) form.reset();
 });
 
@@ -379,7 +394,7 @@ el.memberForm.addEventListener("submit", async (event) => {
   showFormErrors(form, errors);
   if (errors.length) return;
 
-  const ok = await runAction(form.querySelector("button"), () => api.addMember(member), `Welcome, ${member.name}!`);
+  const ok = await runAction(form.querySelector("button"), () => api.addMember(member), t("welcome", { name: member.name }));
   if (ok) form.reset();
 });
 
@@ -391,7 +406,7 @@ el.borrowForm.addEventListener("submit", async (event) => {
   // The business rules decide — the UI just asks.
   const check = L.canBorrow(member, book, state.loans);
   if (!check.ok) {
-    showMessage(check.reason, "error");
+    showMessage(borrowReason(check.code, member, book), "error");
     return;
   }
 
@@ -405,7 +420,7 @@ el.borrowForm.addEventListener("submit", async (event) => {
   const ok = await runAction(
     el.borrowForm.querySelector("button"),
     () => api.addLoan(loan),
-    `${member.name} borrowed "${book.title}". Due ${loan.due_date}.`
+    t("borrowed", { name: member.name, title: book.title, date: loan.due_date })
   );
   if (ok) el.borrowForm.reset();
   updateBorrowPreview();
@@ -417,19 +432,20 @@ el.loanList.addEventListener("click", (event) => {
   if (!button) return;
   const loan = findById(state.loans, Number(button.dataset.returnId));
   const book = loan && findById(state.books, loan.book_id);
-  runAction(button, () => api.returnLoan(loan.id, L.todayISO()), `"${book ? book.title : "Book"}" returned. Thank you!`);
+  runAction(button, () => api.returnLoan(loan.id, L.todayISO()), t("returned", { title: book ? book.title : t("unknownBook") }));
 });
 
 // ---------- 8. Start ----------
 
 function start() {
+  applyTranslations();
   if (DEMO_MODE) {
     api = createDemoApi();
-    el.modeBadge.textContent = "Demo mode — add your Supabase keys in app.js to save data";
-    el.modeBadge.hidden = false;
+    el.modeBadge.hidden = false; // its text comes from data-i18n="demoMode"
   } else if (!window.supabase) {
     el.loading.hidden = true;
-    el.errorText.textContent = "The Supabase library could not be loaded. Check your internet connection.";
+    el.errorText.dataset.i18n = "supabaseMissing"; // translated by applyTranslations()
+    applyTranslations();
     el.error.hidden = false;
     return;
   } else {
