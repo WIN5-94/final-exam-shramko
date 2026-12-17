@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Library Tracker for a school sci-fi library: books, members and loans.">
+  <title>Library Tracker — Sci-Fi School Library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>📚 Library Tracker</h1>
+      <p class="tagline">Science fiction school library — books, members &amp; loans</p>
+      <p id="mode-badge" class="mode-badge" hidden></p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global messages: success / error (screen readers announce changes) -->
+    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+    <!-- Loading state -->
+    <section id="loading-state" class="state-box" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Loading the library…</p>
+    </section>
+
+    <!-- Error state (when data cannot be loaded) -->
+    <section id="error-state" class="state-box state-error" role="alert" hidden>
+      <p><strong>Could not load the library.</strong></p>
+      <p id="error-text"></p>
+      <button type="button" id="retry-btn" class="btn">Try again</button>
+    </section>
+
+    <!-- Main content (shown after loading) -->
+    <div id="app-content" class="layout" hidden>
+
+      <!-- ===== Borrow a book ===== -->
+      <section class="card" aria-labelledby="borrow-title">
+        <h2 id="borrow-title">Borrow a book</h2>
+        <p class="hint">Max 2 active loans per member · due in 14 days</p>
+        <form id="borrow-form" novalidate>
+          <label for="borrow-member">Member</label>
+          <select id="borrow-member" name="member" required></select>
+
+          <label for="borrow-book">Book</label>
+          <select id="borrow-book" name="book" required></select>
+
+          <p id="borrow-preview" class="hint"></p>
+          <button type="submit" class="btn">Borrow</button>
+        </form>
+      </section>
+
+      <!-- ===== Active loans ===== -->
+      <section class="card card-wide" aria-labelledby="loans-title">
+        <h2 id="loans-title">Active loans</h2>
+        <p class="hint"><span class="legend-overdue">Red</span> = overdue</p>
+        <ul id="loan-list" class="item-list"></ul>
+        <p id="loans-empty" class="empty" hidden>No active loans. Every book is on the shelf! ✨</p>
+      </section>
+
+      <!-- ===== Books ===== -->
+      <section class="card card-wide" aria-labelledby="books-title">
+        <h2 id="books-title">Books</h2>
+        <label for="search">Search by title or author</label>
+        <input type="search" id="search" placeholder="e.g. Dune or Asimov" autocomplete="off">
+        <ul id="book-list" class="item-list"></ul>
+        <p id="books-empty" class="empty" hidden>No books found.</p>
+      </section>
+
+      <!-- ===== Add a book ===== -->
+      <section class="card" aria-labelledby="add-book-title">
+        <h2 id="add-book-title">Add a book</h2>
+        <form id="book-form" novalidate>
+          <label for="book-title">Title</label>
+          <input type="text" id="book-title" name="title" required maxlength="200">
+
+          <label for="book-author">Author</label>
+          <input type="text" id="book-author" name="author" required>
+
+          <div class="row">
+            <div>
+              <label for="book-year">Year</label>
+              <input type="number" id="book-year" name="year" min="1800" step="1">
+            </div>
+            <div>
+              <label for="book-copies">Copies</label>
+              <input type="number" id="book-copies" name="total_copies" min="1" max="50" step="1" value="1" required>
+            </div>
+          </div>
+          <ul class="form-errors" aria-live="polite"></ul>
+          <button type="submit" class="btn">Add book</button>
+        </form>
+      </section>
+
+      <!-- ===== Members ===== -->
+      <section class="card" aria-labelledby="members-title">
+        <h2 id="members-title">Members</h2>
+        <ul id="member-list" class="item-list"></ul>
+        <p id="members-empty" class="empty" hidden>No members yet. Add the first one below.</p>
+
+        <h3>Add a member</h3>
+        <form id="member-form" novalidate>
+          <label for="member-name">Name</label>
+          <input type="text" id="member-name" name="name" required autocomplete="name">
+
+          <label for="member-email">Email</label>
+          <input type="email" id="member-email" name="email" required autocomplete="email">
+
+          <ul class="form-errors" aria-live="polite"></ul>
+          <button type="submit" class="btn">Add member</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Made by <strong>Zlata Shramko</strong> · Final Exam Part 2 · <a href="tests.html">Run self-tests</a></p>
+    </div>
+  </footer>
+
+  <!-- Supabase client (from CDN), then our rules, then the UI -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
