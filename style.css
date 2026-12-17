@@ -931,3 +931,123 @@ input:focus, select:focus { box-shadow: 0 0 0 4px rgba(196, 181, 253, 0.45); }
 
 @keyframes dialogIn { from { opacity: 0; transform: translateY(40px) scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes fadeIn   { from { opacity: 0; } to { opacity: 1; } }
+
+/* =============================================================
+   Book details window
+   ============================================================= */
+
+/* Covers and titles that open the window */
+[data-open-book] { cursor: pointer; }
+.title-btn {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  background-image: linear-gradient(var(--purple), var(--purple));
+  background-size: 0 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.35s ease, color 0.3s;
+}
+.title-btn:hover { color: var(--purple); background-size: 100% 2px; }
+
+/* The description field looks like the other inputs */
+textarea {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--pink-soft);
+  border: 1px solid var(--lavender);
+  border-radius: 8px;
+  resize: vertical;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+textarea:focus { outline: 3px solid var(--lavender); border-color: var(--purple); box-shadow: 0 0 0 4px rgba(196, 181, 253, 0.45); }
+
+.book-dialog {
+  width: min(94vw, 860px);
+  max-height: 92vh;
+  padding: 0;
+  border: none;
+  border-radius: 22px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 30px 80px rgba(46, 16, 101, 0.4);
+  overflow: auto;
+}
+.book-dialog[open] { animation: dialogIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.book-dialog::backdrop { background: rgba(46, 16, 101, 0.5); backdrop-filter: blur(5px); animation: fadeIn 0.3s ease; }
+.book-dialog .dialog-close { z-index: 5; }
+
+.book-detail { display: grid; }
+
+.detail-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  padding: 2rem;
+  perspective: 900px;
+  overflow: hidden;
+}
+.detail-cover::after { display: none; }
+.detail-cover .cover-img {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: 100%;
+  max-height: 340px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 4px 10px 10px 4px;
+  box-shadow: 0 24px 40px rgba(46, 16, 101, 0.45);
+  animation: coverOpen 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards, bob 6s ease-in-out 1.1s infinite;
+  --r: 0deg;
+}
+.detail-cover .shelf-fallback { font-size: 1.8rem; }
+
+.detail-text { padding: 2rem 1.75rem 2rem; }
+.detail-text > * { animation: fadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.detail-text > :nth-child(2) { animation-delay: 0.08s; }
+.detail-text > :nth-child(3) { animation-delay: 0.16s; }
+.detail-text > :nth-child(4) { animation-delay: 0.24s; }
+.detail-text > :nth-child(5) { animation-delay: 0.32s; }
+.detail-text > :nth-child(6) { animation-delay: 0.4s; }
+.detail-text > :nth-child(7) { animation-delay: 0.48s; }
+
+.detail-text .display-dialog { margin-top: 0.4rem; padding-right: 2rem; }
+.detail-meta { margin: 0; color: var(--purple-dark); font-weight: 700; }
+.detail-meta.is-none { color: var(--danger); }
+.detail-subtitle {
+  margin: 1.5rem 0 0.4rem;
+  font: 700 0.72rem var(--font-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.detail-description { margin: 0; font-size: 1.02rem; line-height: 1.75; }
+.detail-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0; padding: 0; }
+.detail-facts li {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--purple-dark);
+  background: var(--lavender-soft);
+  border-radius: 999px;
+}
+.detail-text .btn { margin-top: 1.5rem; }
+
+@media (min-width: 720px) {
+  .book-detail { grid-template-columns: 320px 1fr; }
+  .detail-cover { min-height: 460px; }
+  .detail-text { padding: 2.75rem 2.5rem; }
+}
+
+@keyframes coverOpen {
+  from { opacity: 0; transform: rotateY(-75deg) translateX(-40px); }
+  to   { opacity: 1; transform: none; }
+}
