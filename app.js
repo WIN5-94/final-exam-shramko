@@ -173,6 +173,8 @@ function showMessage(text, type = "success") {
   el.message.textContent = text;
   el.message.className = `message ${type}`;
   el.message.hidden = false;
+  void el.message.offsetWidth; // restart the pop-in animation
+  el.message.classList.add("show");
   clearTimeout(messageTimer);
   if (type === "success") {
     messageTimer = setTimeout(() => (el.message.hidden = true), 4000);
@@ -195,11 +197,32 @@ function findById(list, id) {
   return list.find((item) => item.id === id);
 }
 
+// Animation: little stars fly out of a button after a successful action.
+function sparkleBurst(button) {
+  const box = button.getBoundingClientRect();
+  const symbols = ["✦", "✧", "♡", "★"];
+  for (let i = 0; i < 14; i++) {
+    const star = document.createElement("span");
+    star.className = "burst";
+    star.textContent = symbols[i % symbols.length];
+    star.setAttribute("aria-hidden", "true");
+    const angle = (Math.PI * 2 * i) / 14;
+    const distance = 60 + Math.random() * 60;
+    star.style.left = `${box.left + box.width / 2}px`;
+    star.style.top = `${box.top + box.height / 2}px`;
+    star.style.setProperty("--x", `${Math.cos(angle) * distance}px`);
+    star.style.setProperty("--y", `${Math.sin(angle) * distance}px`);
+    document.body.appendChild(star);
+    setTimeout(() => star.remove(), 1000);
+  }
+}
+
 // Runs a save action with the button disabled, then reloads data.
 async function runAction(button, action, successText) {
   button.disabled = true;
   try {
     await action();
+    sparkleBurst(button); // before re-render, while the button is still on screen
     await refreshData();
     showMessage(successText, "success");
     return true;
