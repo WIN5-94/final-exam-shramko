@@ -10,7 +10,15 @@ The interface is available in **English, Русский and Кыргызча** (
 **Design:** editorial "Pastel School" layout — big serif headings (Playfair Display), lavender & pink
 pastels with deep plum and iridescent gradients, CSS-only book covers (no images), a live stats strip
 (books, members, active loans, overdue), filter pills (All / Available / All borrowed) and a gradient
-"Borrow a book" band.
+"Borrow a book" band. Lots of animations (hero, scroll reveal, cards, counters, sparkles); they switch off
+when the system asks for reduced motion.
+
+**Covers:** real book covers from the free [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers),
+found by the book's ISBN (`books.isbn`). A book without an ISBN, or whose cover cannot load, shows a pastel gradient.
+
+**Accounts & profile:** readers can sign up and log in. An account is linked to a member by the same email.
+The profile shows the reader's avatar, books read, books reading now (with due dates, overdue in red),
+the reading history and the favourite author (`memberProfile()` in `logic.js`).
 
 ## Rules
 
@@ -42,6 +50,10 @@ pastels with deep plum and iridescent gradients, CSS-only book covers (no images
    - Ben's loan of Foundation is overdue → shown in red.
    - Search "weir" → shows only Andy Weir's books.
    - Click **RU** or **KY** → all labels, lists and messages switch language.
+   - Click **Log in → Sign up** with the email `alice.novak@school.example` (any password, 6+ characters)
+     → the profile shows Alice's 2 current books and 3 books she has already read.
+   - In demo mode the data and accounts are kept in this browser (`localStorage`); passwords are stored
+     only as SHA-256 hashes. Clear the site data to start again.
 
 ## How to connect Supabase
 
@@ -56,6 +68,8 @@ pastels with deep plum and iridescent gradients, CSS-only book covers (no images
    };
    ```
    Only the **anon** key belongs in the browser — never the `service_role` key or a password.
+5. For sign up / log in: **Authentication → Providers → Email** must be enabled. For quick testing you can
+   turn off **Confirm email**; otherwise readers confirm their address by email before logging in.
 
 ## How to deploy (GitHub Pages)
 
