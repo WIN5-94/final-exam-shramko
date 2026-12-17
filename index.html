@@ -17,9 +17,9 @@
   <!-- ===== Navigation ===== -->
   <header class="site-nav">
     <div class="container nav-row">
-      <a href="#top" class="logo"><span class="logo-star" aria-hidden="true">✦</span> Library Tracker</a>
+      <a href="#top" class="logo"><span class="logo-star" aria-hidden="true">✦</span> <span data-i18n="logo">Library Tracker</span></a>
 
-      <nav aria-label="Sections" class="nav-links">
+      <nav aria-label="Sections" data-i18n-aria="navAria" class="nav-links">
         <a href="#books" data-i18n="navBooks">Books</a>
         <a href="#loans" data-i18n="navLoans">Loans</a>
         <a href="#members" data-i18n="navMembers">Members</a>
@@ -27,9 +27,9 @@
 
       <div class="lang-switch" role="group" aria-labelledby="lang-label">
         <span id="lang-label" class="visually-hidden" data-i18n="language">Language</span>
-        <button type="button" class="lang-btn" data-lang="en" aria-pressed="true" lang="en">EN</button>
-        <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false" lang="ru">RU</button>
-        <button type="button" class="lang-btn" data-lang="ky" aria-pressed="false" lang="ky">KY</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="true" data-i18n="langEn">EN</button>
+        <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false" data-i18n="langRu">RU</button>
+        <button type="button" class="lang-btn" data-lang="ky" aria-pressed="false" data-i18n="langKy">KY</button>
       </div>
 
       <a href="#borrow" class="btn btn-dark nav-cta" data-i18n="borrowTitle">Borrow a book</a>
@@ -51,9 +51,9 @@
       <!-- Decorative art: iridescent glow + three book covers (no images needed) -->
       <div class="hero-art" aria-hidden="true">
         <div class="orb"></div>
-        <div class="hero-book hero-book-1 cover cover-3"><span>Dune</span><small>Frank Herbert</small></div>
-        <div class="hero-book hero-book-2 cover cover-1"><span>Solaris</span><small>Stanisław Lem</small></div>
-        <div class="hero-book hero-book-3 cover cover-5"><span>Foundation</span><small>Isaac Asimov</small></div>
+        <div class="hero-book hero-book-1 cover cover-3"><span data-name="Dune">Dune</span><small data-name="Frank Herbert">Frank Herbert</small></div>
+        <div class="hero-book hero-book-2 cover cover-1"><span data-name="Solaris">Solaris</span><small data-name="Stanisław Lem">Stanisław Lem</small></div>
+        <div class="hero-book hero-book-3 cover cover-5"><span data-name="Foundation">Foundation</span><small data-name="Isaac Asimov">Isaac Asimov</small></div>
         <span class="sparkle sparkle-1">✦</span>
         <span class="sparkle sparkle-2">✧</span>
         <span class="sparkle sparkle-3">✦</span>
@@ -75,7 +75,7 @@
       <!-- Error state (when data cannot be loaded) -->
       <section id="error-state" class="state-box state-error" role="alert" hidden>
         <p><strong data-i18n="loadError">Could not load the library.</strong></p>
-        <p id="error-text"></p>
+        <p id="error-text" data-i18n="loadErrorHint"></p>
         <button type="button" id="retry-btn" class="btn btn-dark" data-i18n="retry">Try again</button>
       </section>
     </div>
@@ -84,7 +84,7 @@
     <div id="app-content" hidden>
 
       <!-- ===== Stats strip (numbers are filled in by app.js) ===== -->
-      <section class="stats" aria-label="Library in numbers">
+      <section class="stats" aria-label="Library in numbers" data-i18n-aria="statsAria">
         <div class="container stats-row">
           <div class="stat">
             <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/></svg>
@@ -233,7 +233,7 @@
   <footer class="site-footer">
     <div class="container footer-grid">
       <div>
-        <a href="#top" class="logo"><span class="logo-star" aria-hidden="true">✦</span> Library Tracker</a>
+        <a href="#top" class="logo"><span class="logo-star" aria-hidden="true">✦</span> <span data-i18n="logo">Library Tracker</span></a>
         <p class="eyebrow" data-i18n="footerTagline">Science fiction school library</p>
       </div>
       <div>
@@ -254,7 +254,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>© 2026 · <span data-i18n="madeBy">Made by</span> <strong>Zlata Shramko</strong></p>
+      <p>© 2026 · <span data-i18n="madeBy">Made by</span> <strong data-name="Zlata Shramko">Zlata Shramko</strong></p>
     </div>
   </footer>
 
